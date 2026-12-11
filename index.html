@@ -470,7 +470,7 @@ function row(it,tab){
   if(it.date&&(tab==='todo'||s.date)){const late=!s.done&&it.date<t;meta.push(`<span class="num${late?' late':''}">${fmt(it.date)}${late?' · 지남':''}</span>`)}
   if(+s.price)meta.push(`<span class="num">${won(s.price)}</span>`);
   if(s.got)meta.push(`<span>${s.got==='g'?'선물 받음':'물려받음'}</span>`);
-  if(s.done&&s.by)meta.push(`<span>✓ <b data-u="${esc(s.by)}">…</b></span>`);
+  if(s.done&&s.by&&(U||(String(s.by).length<=12&&!/^u_/.test(s.by))))meta.push(`<span>✓ <b data-u="${esc(s.by)}">…</b></span>`);
   if(s.memo)meta.push(`<span class="memo">${esc(s.memo)}</span>`);
   const sub=tab==='todo'&&!it.w?'':'';
   return `<li class="it${s.done?' done':''}"><button type="button" class="ck" data-ck="${esc(it.id)}" aria-pressed="${!!s.done}" aria-label="${esc(it.name)} 완료"></button><button type="button" class="body" data-ed="${esc(it.id)}" data-tab="${tab}"><span class="nm">${esc(it.name)}${it.qty?`<small>${esc(it.qty)}</small>`:''}</span>${tab==='gear'&&it.p?`<span class="pr p${it.p}">${P[it.p]}</span>`:''}${it.desc?`<span class="ds">${esc(it.desc)}</span>`:''}${meta.length?`<span class="mt">${meta.join('')}</span>`:''}${sub}</button><span class="ra"><button type="button" class="x" data-ed="${esc(it.id)}" data-tab="${tab}">수정</button><button type="button" class="x" data-del="${esc(it.id)}" data-tab="${tab}">삭제</button></span></li>`;
