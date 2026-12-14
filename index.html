@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 </style>
 <div class="top"><div class="wrap">
 <nav class="tabs" aria-label="탭">
-<a href="#home" data-v="home">홈</a><a href="#gear" data-v="gear">육아용품</a><a href="#todo" data-v="todo">출산 전 할 일</a><a href="#bag" data-v="bag">출산가방</a><a href="#cal" data-v="cal">달력</a><a href="#words" data-v="words">용어사전</a>
+<a href="#home" data-v="home">홈</a><a href="#gear" data-v="gear">육아용품</a><a href="#todo" data-v="todo">출산 전 할 일</a><a href="#bag" data-v="bag">출산가방</a><a href="#memo" data-v="memo">메모</a><a href="#cal" data-v="cal">달력</a><a href="#words" data-v="words">용어사전</a>
 </nav>
 <div class="note" id="note"></div>
 </div></div>
@@ -222,6 +222,26 @@ h3{font-size:22px;margin:0 0 10px}
 .x{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px}
 @media(max-width:700px){.calcols{grid-template-columns:minmax(0,1fr)}.day{min-height:52px}.day .lbl{display:none}}
 </style>
+<style>
+.notes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nbody{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.nbody:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nbody b{font-family:Jua,sans-serif;font-weight:400;font-size:19px;line-height:1.2}
+.nbody .pr{align-self:flex-start}
+.nt{font-size:15px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.msearch{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px;margin-bottom:14px}
+.gnotes{margin:4px 0 8px}
+.addnote{margin-top:10px}
+#eB{min-height:220px;line-height:1.6}
+@media(max-width:600px){.notes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-memo" class="view band" hidden><div class="wrap">
+<div class="head"><h2>메모</h2><button type="button" class="btn" id="addNote">+ 새 메모</button></div>
+<p class="lead">고민 중인 제품, 비교할 점, 받은 추천을 적어 두세요. 육아용품 분류를 골라 두면 육아용품 탭의 그 분류에서도 바로 보여요.</p>
+<input type="search" class="msearch" id="memoQ" placeholder="메모 검색" aria-label="메모 검색">
+<div id="l-memo"></div>
+</div></section>
+
 <section id="v-cal" class="view band" hidden><div class="wrap">
 <div class="calhead"><h2 id="calT">달력</h2><button class="btn ghost" id="calP" aria-label="이전 달">이전</button><button class="btn ghost" id="calN" aria-label="다음 달">다음</button></div>
 <p class="legend" style="margin:0 0 10px"><span><i style="background:var(--acc)"></i>할 일</span><span><i style="background:var(--sup)"></i>일정(검진·약속)</span><span><i style="background:var(--mut)"></i>완료</span></p>
@@ -489,9 +509,32 @@ function filters(tab){
 function restoreBtn(tab){const n=items(tab).filter(i=>i.s.hidden).length;return n?`<button type="button" class="btn ghost restore" data-restore="${tab}">삭제한 기본 항목 ${n}개 되살리기</button>`:''}
 function renderGear(){
   filters('gear');const all=visible('gear');let h='';
+  if(F.gear.c){const ln=notes().filter(n=>n.cat===F.gear.c);h+=`<div class="gnotes">${ln.length?`<div class="grp"><h3>메모</h3><span class="num">${ln.length}</span></div><ul class="notes">${ln.map(noteCard).join('')}</ul>`:''}<button type="button" class="btn ghost addnote" data-addnote="${F.gear.c}">+ ${CATS[F.gear.c]} 메모 쓰기</button></div>`}
   for(const[k,l]of Object.entries(CATS)){if(F.gear.c&&F.gear.c!==k)continue;const g=all.filter(i=>i.cat===k);if(!g.length)continue;const f=filt('gear',g).sort((a,b)=>(a.p||9)-(b.p||9));const d=g.filter(i=>i.s.done).length;
     h+=`<div class="grp"><h3>${l}</h3><span class="num">${d}/${g.length}</span></div>`+(f.length?`<ul class="list">${f.map(i=>row(i,'gear')).join('')}</ul>`:`<p class="empty">조건에 맞는 항목이 없어요.</p>`)}
   $('#l-gear').innerHTML=h+restoreBtn('gear');
+}
+/* 메모 */
+let memoQ='';
+function notes(){return Object.entries(S.cu).filter(([,c])=>c&&c.tab==='note').map(([id,c])=>({id,title:String(c.name||''),body:String(c.body||''),cat:String(c.cat||''),at:+c.at||0,by:String(c.by||'')})).sort((a,b)=>b.at-a.at)}
+const fmtAt=t=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function noteCard(n){return `<li><button type="button" class="nbody" data-note="${esc(n.id)}"><b>${esc(n.title||'제목 없음')}</b>${CATS[n.cat]?`<span class="pr p2">${CATS[n.cat]}</span>`:''}${n.body?`<span class="nt">${esc(n.body)}</span>`:''}<span class="mt"><span class="num">${n.at?fmtAt(n.at):''}</span>${n.by&&n.by.length<=12&&!/^u_/.test(n.by)?`<span>${esc(n.by)}</span>`:''}</span></button></li>`}
+function renderMemo(){const q=memoQ.trim().toLowerCase();const list=notes().filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q));
+  $('#l-memo').innerHTML=list.length?`<ul class="notes">${list.map(noteCard).join('')}</ul>`:`<p class="empty">${q?'검색 결과가 없어요.':'아직 메모가 없어요. + 새 메모로 시작해 보세요.'}</p>`}
+function openNote(id,cat){
+  const c=id?S.cu[id]:null;ed={note:1,id};
+  $('#shF').innerHTML=`<h3 id="shT">${c?'메모 수정':'새 메모'}</h3>
+  <label class="fld"><span>제목</span><input id="eN" maxlength="60" required value="${c?esc(c.name):''}" placeholder="예: 젖병 브랜드 비교"></label>
+  <label class="fld"><span>육아용품 분류 (선택)</span><select id="eC"><option value="">연결 안 함</option>${Object.entries(CATS).map(([k,l])=>`<option value="${k}"${(c?c.cat:cat)===k?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="fld"><span>내용</span><textarea id="eB" maxlength="5000" placeholder="후보 제품, 가격, 장단점, 링크 등">${c?esc(c.body||''):''}</textarea></label>
+  <div class="acts">${c?'<button type="button" class="btn ghost" id="eDel">삭제</button>':'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eX">취소</button><button class="btn pri">저장</button></span></div>`;
+  $('#ov').hidden=false;(c?$('#eB'):$('#eN')).focus();
+}
+function saveNote(){
+  const name=$('#eN').value.trim();if(!name)return $('#eN').focus();
+  const id=ed.id||'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const c={tab:'note',name,body:$('#eB').value,cat:$('#eC').value,at:Date.now(),by:me||''};
+  S.cu[id]=c;write('custom/'+id,c);closeSheet();render();toast('메모를 저장했어요.');
 }
 function phaseOf(it){const w=it.date?40+dayDiff(it.date,due())/7:it.w||0;return PH.findIndex(([a,b])=>w<b+1)}
 function renderTodo(){
@@ -582,11 +625,11 @@ async function fillNames(){
   els.forEach(e=>{const u=e.dataset.u,p=ps[u];e.textContent=u===me?'나':(p&&p.name)||'함께하는 사람'});
 }
 function render(){
-  if(view==='home'){renderHome();renderBackup()}else if(view==='gear')renderGear();else if(view==='todo')renderTodo();else if(view==='bag')renderBag();else if(view==='cal')renderCal();
+  if(view==='home'){renderHome();renderBackup()}else if(view==='gear')renderGear();else if(view==='todo')renderTodo();else if(view==='bag')renderBag();else if(view==='cal')renderCal();else if(view==='memo')renderMemo();
   fillNames();
 }
 function show(){
-  const v=(location.hash||'#home').slice(1);view=['home','gear','todo','bag','cal','words'].includes(v)?v:'home';
+  const v=(location.hash||'#home').slice(1);view=['home','gear','todo','bag','memo','cal','words'].includes(v)?v:'home';
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+view);
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   render();
@@ -614,7 +657,7 @@ function openSheet(id,tab){
 function closeSheet(){$('#ov').hidden=true;ed=null}
 const num=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#shF').addEventListener('submit',ev=>{
-  ev.preventDefault();if(!ed)return;const{tab}=ed;let id=ed.id;
+  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();const{tab}=ed;let id=ed.id;
   const nm=$('#eN'),name=nm.value.trim();if(!name)return nm.focus();
   const fields={name,cat:$('#eC')?$('#eC').value:'',qty:$('#eQ')?$('#eQ').value.trim():'',p:$('#eP')?+$('#eP').value:0,desc:$('#eS').value.trim()};
   const builtin=id&&!S.cu[id];
@@ -656,6 +699,9 @@ document.addEventListener('click',e=>{
     try{navigator.clipboard.writeText(t).then(()=>toast('백업을 복사했어요. 메모 앱 등에 붙여 두세요.'),show)}catch(e){show()}return}
   if(b.id==='bkOpen'){$('#bkBox').hidden=!$('#bkBox').hidden;$('#bkTxt').value='';return}
   if(b.id==='bkGo'){const t=$('#bkTxt').value.trim();if(t){$('#bkBox').hidden=true;importBackup(t)}return}
+  if(b.dataset.note)return openNote(b.dataset.note);
+  if(b.id==='addNote')return openNote(null,'');
+  if(b.dataset.addnote)return openNote(null,b.dataset.addnote);
   if(b.dataset.fc!==undefined){F[b.dataset.t].c=b.dataset.fc;return render()}
   if(b.dataset.del)return del(b.dataset.del);
   if(b.dataset.undo){const u=undo;undo=null;$('#toast').hidden=true;if(u)u();return}
@@ -672,6 +718,7 @@ $('#evf').addEventListener('submit',e=>{
   S.ev[id]=ev;write('events/'+id,ev);$('#evT').value='';$('#evH').value='';render();toast('일정을 추가했어요.');
 });
 $('#due').addEventListener('change',e=>{const v=e.target.value;if(!okDate(v))return;S.set={...S.set,due:v};write('meta/settings',{...S.set});render()});
+document.addEventListener('input',e=>{if(e.target.id==='memoQ'){memoQ=e.target.value;renderMemo()}});
 let bt=null;
 document.addEventListener('input',e=>{if(e.target.id!=='bud')return;const v=num(e.target.value);e.target.value=v?v.toLocaleString('ko-KR'):'';clearTimeout(bt);bt=setTimeout(()=>{if(v===(+S.set.budget||0))return;S.set={...S.set,budget:v};write('meta/settings',{...S.set});render()},700)});
 window.addEventListener('hashchange',show);
