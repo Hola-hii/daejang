@@ -5,7 +5,7 @@ service cloud.firestore {
     // 공간 목록 자체는 아무도 볼 수 없어요.
     match /rooms/{room}/{coll}/{docId} {
       function okRoom() { return room.size() >= 16 && room.size() <= 64; }
-      function okColl() { return coll in ['state', 'custom', 'events', 'meta']; }
+      function okColl() { return coll in ['state', 'custom', 'events', 'meta', 'feeds', 'visits', 'photos']; }
       allow read: if okRoom() && okColl();
       allow create, update: if okRoom() && okColl()
         && request.resource.data.keys().size() <= 30;
