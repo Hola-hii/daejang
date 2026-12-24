@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 </style>
 <div class="top"><div class="wrap">
 <nav class="tabs" aria-label="탭">
-<a href="#home" data-v="home">홈</a><a href="#gear" data-v="gear">육아용품</a><a href="#todo" data-v="todo">출산 전 할 일</a><a href="#bag" data-v="bag">출산가방</a><a href="#memo" data-v="memo">메모</a><a href="#cal" data-v="cal">달력</a><a href="#words" data-v="words">용어사전</a>
+<a href="#home" data-v="home">홈</a><a href="#gear" data-v="gear">육아용품</a><a href="#todo" data-v="todo">출생 후 할 일</a><a href="#bag" data-v="bag">퇴원·외출 준비</a><a href="#memo" data-v="memo">메모</a><a href="#cal" data-v="cal">달력</a><a href="#words" data-v="words">용어사전</a>
 </nav>
 <div class="note" id="note"></div>
 </div></div>
@@ -53,6 +53,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
 .brand{display:flex;align-items:center;gap:10px;font-family:Jua,sans-serif;font-size:22px;margin-bottom:6px}
 .brand img{border-radius:14px;box-shadow:0 2px 8px rgba(120,60,30,.15)}
+.kick{font-size:18px;color:var(--mut);margin-top:4px}
+.mile{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.mile li{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px}
+.mile li b{font-family:Jua,sans-serif;font-weight:400;color:var(--acc);white-space:nowrap}
+.ticks{position:relative;height:20px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.duebox input{width:auto}
 .dday{font-size:clamp(64px,14vw,120px);color:var(--acc);letter-spacing:-.02em}
 .wk{font-size:22px;margin-top:6px}
 .duebox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:15px;color:var(--mut)}
@@ -80,13 +88,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 <div class="hgrid">
 <div>
 <div class="brand"><img src="icon.png" alt="" width="56" height="56"><span>대장이 맞이 준비</span></div>
-<h1 class="dday" id="dday">D-</h1>
+<div class="kick">대장이 태어난 지</div>
+<h1 class="dday" id="dday"></h1>
 <div class="wk" id="wk"></div>
-<div class="duebox"><label for="due">출산 예정일</label><input type="date" id="due"><span id="dueHint"></span></div>
+<div class="duebox"><label for="birth">생일</label><input type="date" id="birth"><label for="due">원래 예정일</label><input type="date" id="due"></div>
 </div>
-<div class="pills" id="pills"></div>
+<div><div class="pills" id="pills"></div><ul class="mile" id="mile"></ul></div>
 </div>
-<div class="line"><div class="strip" id="strip"></div><div class="ticks"><span>30주</span><span>34주</span><span>38주</span><span>예정일</span><span>출산 후 4주</span></div></div>
+<div class="line"><div class="strip" id="strip"></div><div class="ticks" id="ticks"></div></div>
 </div></div>
 
 <style>
@@ -174,6 +183,9 @@ h3{font-size:22px;margin:0 0 10px}
 .grp h3{margin:0}
 .grp span{color:var(--mut);font-size:14px}
 .restore{margin-top:18px}
+.past{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}
+.past summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:20px;color:var(--mut)}
+.past summary small{font-family:"Gowun Dodum",sans-serif;font-size:14px}
 .ctabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:8px;border-bottom:1px solid var(--line);scrollbar-width:thin}
 .ctab{flex:none;min-height:48px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;font-size:16px}
 .ctab small{font-size:13px;color:var(--mut)}
@@ -183,16 +195,16 @@ h3{font-size:22px;margin:0 0 10px}
 @media(max-width:600px){.ra{flex-direction:column}.ra .x{min-height:36px}}
 </style>
 <section id="v-todo" class="view band" hidden><div class="wrap">
-<div class="head"><h2>출산 전 할 일</h2><button class="btn" data-add="todo">+ 할 일 추가</button></div>
-<p class="lead">출산 예정일을 기준으로 날짜가 자동으로 잡혀요. 날짜는 항목을 눌러 바꿀 수 있고, 달력 탭에도 같이 보여요.</p>
+<div class="head"><h2>출생 후 할 일</h2><button class="btn" data-add="todo">+ 할 일 추가</button></div>
+<p class="lead">생일을 기준으로 마감일이 자동으로 잡혀요. 날짜는 수정을 눌러 바꿀 수 있고, 달력 탭에도 같이 보여요. 지원금·휴가 내용은 2026년 12월 기준이라 신청 전에 한 번 더 확인해 주세요.</p>
 <div class="filters" id="f-todo"></div>
 <div id="l-todo"></div>
 </div></section>
 
 <section id="v-bag" class="view band" hidden><div class="wrap">
-<div class="head"><h2>출산가방</h2><button class="btn" data-add="bag">+ 챙길 것 추가</button></div>
-<p class="lead">36주쯤 싸서 현관이나 차에 두세요. 병원 가방은 진통이 오면 바로 들고 나가는 것, 조리원 가방은 퇴원하는 날 남편이 가져오면 돼요.</p>
-<div class="ctabs" id="ct-bag" role="group" aria-label="가방"></div>
+<div class="head"><h2>퇴원·외출 준비</h2><button class="btn" data-add="bag">+ 챙길 것 추가</button></div>
+<p class="lead">대장이가 신생아 중환자실에서 퇴원하는 날 챙길 것과, 병원·외출 때 들고 다닐 기저귀가방 목록이에요.</p>
+<div class="ctabs" id="ct-bag" role="group" aria-label="구분"></div>
 <div class="filters" id="f-bag"></div>
 <div id="l-bag"></div>
 </div></section>
@@ -302,7 +314,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const P={1:'출산 전 필수',2:'있으면 편함',3:'태어나고 사도 됨'};
 const OWN={m:'엄마',d:'아빠',b:'같이'};
 const CATS={feed:'수유',diaper:'기저귀·위생',bath:'목욕',cloth:'옷·침구',sleep:'수면·가구',out:'외출',health:'건강·안전',mom:'엄마 산후용품'};
-const BAGC={h:'병원 가방',j:'조리원 가방'};
+const BAGC={h:'퇴원하는 날',j:'외출·병원 갈 때'};
 const GEAR=[
 ['f1','feed','젖병 160ml','2~3개',1,'처음엔 한 번에 60~90ml 정도 먹어요. 아기마다 잘 무는 젖병이 달라서 처음엔 조금만 사요.'],
 ['f3','feed','신생아용 젖꼭지(S)','4개',1,'젖꼭지는 구멍 크기로 단계가 나뉘어요. 신생아는 가장 작은 단계.'],
@@ -315,13 +327,14 @@ const GEAR=[
 ['f15','feed','손수건(가제수건)','20~30장',1,'입가 닦기, 트림, 목욕까지 하루에 수십 장 써요.'],
 ['f5','feed','분유포트','1개',2,'물을 끓인 뒤 분유 타기 좋은 온도로 유지해 줘요. 새벽 수유가 편해져요.'],
 ['f8','feed','젖병 소독기(UV)','1개',2,'냄비에 끓이는 열탕 소독으로 대신할 수도 있어요.'],
-['f12','feed','유축기','1개',2,'혼합수유라면 쓸 일이 많아요. 보건소·업체 대여도 있으니 먼저 알아보세요.'],
+['f12','feed','유축기','1개',1,'아기가 입원해 있는 동안 유축해서 병원에 가져다주는 경우가 많아요. 병원용 대여도 알아보세요.'],
 ['f14','feed','유두 보호크림','1개',2,'수유 초기에 생기는 유두 상처·갈라짐을 완화해요.'],
 ['f16','feed','트림용 천·턱받이','3~5장',2,''],
 ['f2','feed','젖병 240ml','2개',3,'2~3개월 뒤 먹는 양이 늘면 필요해요.'],
-['f13','feed','모유저장팩','1박스',3,'유축한 모유를 냉동 보관할 때 써요.'],
+['f13','feed','모유저장팩','1박스',1,'유축한 모유를 담아 병원에 전달하거나 냉동 보관해요. 병원에서 쓰는 종류가 정해져 있는지 확인하세요.'],
 ['d1','diaper','신생아 기저귀','1~2팩',1,'브랜드마다 맞는 아기가 달라요. 처음엔 작은 팩으로 써보고 고르세요.'],
 ['d2','diaper','아기 물티슈','1박스',1,''],
+['d9','diaper','이른둥이용 작은 기저귀','1~2팩',1,'일반 신생아 기저귀는 클 수 있어요. 병원에서 쓰는 사이즈를 물어보세요.'],
 ['d4','diaper','엉덩이 발진크림','1개',1,'기저귀 때문에 빨개진 엉덩이에 발라요.'],
 ['d6','diaper','아기 손톱가위','1개',1,'신생아 손톱은 빨리 자라고 얼굴을 잘 긁어요.'],
 ['d3','diaper','방수 기저귀 매트','1~2장',2,'기저귀 갈 때 바닥·침대가 젖지 않게 깔아요.'],
@@ -337,6 +350,7 @@ const GEAR=[
 ['b2','bath','목욕 받침(그물 받침)','1개',2,'욕조에 걸쳐 아기를 눕혀 두는 받침. 혼자 씻길 때 편해요.'],
 ['c1','cloth','배냇저고리','3~4벌',1,'신생아가 처음 입는 앞트임 상의. 몇 주만 입어요.'],
 ['c2','cloth','바디수트(내의) 50~60 사이즈','5~6벌',1,'기저귀 위로 똑딱이를 채우는 아기 내복.'],
+['c11','cloth','이른둥이 옷(44~50 사이즈)','3~4벌',1,'처음 몇 주는 작은 사이즈가 맞아요. 앞트임 옷이 입히기 편해요.'],
 ['c4','cloth','속싸개','2~3장',1,'얇은 천으로 아기를 감싸 놀라서 깨는 걸 줄여요. 지퍼형도 있어요.'],
 ['c5','cloth','겉싸개','1개',1,'퇴원·외출 때 감싸는 두꺼운 이불. 2월 출산이라 꼭 필요해요.'],
 ['c8','cloth','아기 이불·요','1세트',1,'아기 이불은 얇게. 푹신한 이불·베개는 쓰지 않아요.'],
@@ -353,7 +367,7 @@ const GEAR=[
 ['s3','sleep','아기 옷 수납함','1개',3,''],
 ['s7','sleep','홈캠(아기 모니터)','1개',3,''],
 ['s8','sleep','바운서','1개',3,'아기를 잠깐 눕혀 두는 흔들의자. 잠은 침대에서 재워요.'],
-['o1','out','신생아용 카시트','1개',1,'퇴원하는 날부터 필요해요. 신생아부터 쓸 수 있는 제품인지 꼭 확인.'],
+['o1','out','신생아용 카시트','1개',1,'퇴원하는 날부터 필요해요. 이른둥이는 작은 아기용 받침(인서트)이 있는지 꼭 확인.'],
 ['o4','out','기저귀가방','1개',2,''],
 ['o2','out','유모차','1개',3,'100일 전엔 외출이 적어서 나중에 사도 돼요.'],
 ['o3','out','아기띠·힙시트','1개',3,'신생아에 쓰려면 신생아 인서트가 있는지 확인.'],
@@ -401,10 +415,46 @@ const TODO=[
 ];
 const PH=[[0,32,'지금 바로 (~32주)'],[33,35,'33~35주'],[36,37,'36~37주'],[38,40,'38주~출산'],[41,99,'출산 후 첫 달']];
 const BAGS=[
-['h1','h','산모수첩·신분증·보험 서류',''],['h2','h','휴대폰 충전기(긴 줄)',''],['h3','h','산모패드·산모팬티','2~3일치'],['h4','h','수유브라·수유패드',''],['h5','h','세면도구·립밤','병원은 건조해요.'],['h6','h','수면양말·가디건',''],['h7','h','빨대컵',''],['h8','h','회음부 방석',''],['h9','h','아기 퇴원복·속싸개·겉싸개','퇴원 날 입혀서 나와요.'],['h10','h','손수건 몇 장',''],['h11','h','카시트 차에 설치','가방은 아니지만 퇴원 날 꼭 필요!'],
-['j1','j','조리원 계약서·입소 서류',''],['j2','j','편한 옷·실내화',''],['j3','j','기초 화장품',''],['j4','j','유축기 부품','조리원에 유축기가 있는지 먼저 확인.'],['j5','j','태블릿·이어폰',''],['j6','j','텀블러',''],['j7','j','손목보호대·복대',''],['j8','j','아기 퇴소복·겉싸개','조리원 나오는 날 입혀요.'],['j9','j','좌욕기','조리원 비치 여부 확인.']
+['r1','h','카시트 설치 + 작은 아기용 받침 확인','이른둥이는 몸이 작아서 머리·몸을 받쳐 주는 받침(인서트)이 맞는지 미리 끼워 보세요.'],
+['r2','h','퇴원복(44~50)·속싸개·겉싸개','겨울이라 겉싸개는 꼭. 모자도 챙겨요.'],
+['r3','h','퇴원 서류·처방약·퇴원 요약지 받기','다음 외래 날짜와 먹는 약, 주의사항을 꼭 받아 두세요.'],
+['r4','h','진료비 영수증·세부내역서 받기','미숙아 의료비 지원 신청과 보험 청구에 필요해요.'],
+['r5','h','퇴원 교육 받기 (같이)','수유량, 목욕, 체온, 바로 병원 와야 하는 증상. 아빠도 같이 들어요.'],
+['r6','h','남은 모유·젖병 챙기기',''],
+['r7','h','기저귀·손수건 몇 장',''],
+['r8','h','집 온도·습도 맞춰 두기','온습도계를 미리 켜 두고 병원에서 알려 준 기준에 맞춰요.'],
+['r9','j','이른둥이용 기저귀·물티슈',''],
+['r10','j','갈아입힐 옷 한 벌',''],
+['r11','j','손수건·속싸개',''],
+['r12','j','분유·젖병·보온병 (또는 모유)',''],
+['r13','j','아기수첩·예방접종 기록','외래·접종 때 매번 필요해요.'],
+['r14','j','손소독제','이른둥이는 감염에 약해서 만지기 전에 꼭.'],
+['r15','j','방수 기저귀 매트',''],
+['r16','j','담요','겨울 외출용.']
 ];
+const TODO2=[
+['a1',30,'출생신고','출생 후 1개월 안. 주민센터나 정부24 온라인으로 해요. 병원에서 출생증명서를 받아 두세요. 신고할 때 "행복출산 원스톱"으로 아래 지원금을 한꺼번에 신청할 수 있어요.'],
+['a2',30,'첫만남이용권 신청 (200만원)','2026년생 첫째는 200만원 바우처(국민행복카드). 출생일로부터 2년 안에 써야 해요.'],
+['a3',30,'부모급여 신청 (0세 월 100만원)','만 0세 월 100만원, 만 1세 월 50만원. 출생 후 60일 안에 신청해야 태어난 달부터 받는 걸로 안내돼요. 신청할 때 확인하세요.'],
+['a4',30,'아동수당 신청 (월 10만원)','2026년생은 기존 아동수당 월 10만원이에요. 부모급여와 같이 신청해요.'],
+['a5',14,'출산휴가 10일 연장 서류 제출 (미숙아)','37주 미만·생후 24시간 안에 신생아 중환자실 입원이면 출산전후휴가가 90일→100일. 원래 휴가 끝나는 날의 7일 전까지 출생증명서·입원 확인서 등을 회사에 내요. 늦지 않게 일찍 내는 게 좋아요.'],
+['a6',30,'태아보험 → 아기 정보로 변경','보험사에 출생을 알리고 서류를 내요. 신생아 중환자실 입원비 청구도 같이 확인하세요.'],
+['a7',7,'산후조리원·산후도우미 일정 다시 확인','아기 퇴원 시점에 맞춰 입소일이나 시작일을 미룰 수 있는지 문의해요.'],
+['a8',30,'출산전후휴가 급여 신청','고용24에서 신청해요. 회사가 확인서를 먼저 내야 해요.'],
+['a9',30,'퇴원 후 다닐 소아과 정하기','이른둥이 진료 경험, 야간·주말 진료 여부를 확인해요.'],
+['a10',42,'엄마 산후 검진','출산 후 4~6주쯤 산부인과 검진.'],
+['a11',90,'육아휴직 신청','휴직 시작 30일 전까지 회사에 신청해요. 출산휴가·연차에 이어 쓸 날짜에 맞춰 이 날짜를 고쳐 두세요.'],
+['a12',119,'배우자 출산휴가 20일 (아빠)','출산 후 120일 안에 20일, 최대 3번 나눠 쓸 수 있어요. 회사가 우선지원대상기업이면 고용24에서 급여 신청.'],
+['a13',null,'미숙아 의료비 지원 신청','생후 24시간 안에 신생아 중환자실에 입원했다면 대상이에요. 최종 퇴원일로부터 6개월 안에 아기 주소지 보건소나 e보건소로 신청해요. 출생증명서, 진단서·입퇴원 확인서, 진료비 영수증이 필요해요. 퇴원하면 날짜를 넣어 두세요.'],
+['a14',null,'예방접종 (B형간염·BCG)','이른둥이는 몸무게·상태에 따라 시기가 달라질 수 있어요. 병원 안내대로 하고 예방접종도우미 앱에 등록하세요.'],
+['a15',null,'선천성 대사이상·청력 검사 결과 받기','병원에서 한 검사 결과를 받아 두세요.'],
+['a16',null,'영유아검진 일정 확인','이른둥이는 교정 나이 기준으로 볼지 소아과에 물어보세요.']
+];
+const PH2=[[0,30,'출생 후 1개월 안'],[31,120,'1~4개월'],[121,1e5,'그 뒤'],[null,null,'날짜 미정 · 병원 안내에 따라']];
 const WORDS=[
+['교정 나이(교정 주수)','원래 예정일을 기준으로 다시 센 나이예요. 이른둥이의 성장·발달은 보통 이 기준으로 봐요.',1],
+['신생아 중환자실(NICU)','일찍 태어나거나 치료가 필요한 아기를 돌보는 곳이에요. 면회 시간과 모유 전달 방법을 병원에 물어보세요.'],
+['이른둥이(미숙아)','임신 37주 전에 태어났거나 2.5kg 미만으로 태어난 아기를 말해요.'],
 ['안전한 수면','아기는 등을 대고 눕히고, 단단한 바닥에서, 베개·푹신한 이불·인형 없이 재워요. 가장 중요한 규칙이에요.',1],
 ['배냇저고리','태어나 처음 입는 앞트임 저고리. 목을 못 가눠서 머리로 넣는 옷보다 편해요.'],
 ['속싸개','얇은 천으로 아기 몸을 감싸는 것. 깜짝 놀라 팔을 휘저어 깨는 걸 줄여요.'],
@@ -433,7 +483,9 @@ const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b|
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
-const due=()=>okDate(S.set.due)?S.set.due:'2027-02-15';
+const due=()=>okDate(S.set.due)?S.set.due:'2027-02-18';
+const birth=()=>okDate(S.set.birth)?S.set.birth:'2026-12-15';
+const bDate=n=>ymd(addD(pd(birth()),n));
 const wkDate=w=>ymd(addD(pd(due()),(w-40)*7));
 const fmt=s=>{const d=pd(s);return `${d.getMonth()+1}월 ${d.getDate()}일`};
 const won=n=>(Math.round(+n)||0).toLocaleString('ko-KR')+'원';
@@ -442,12 +494,13 @@ const dayDiff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 function items(tab){
   let out=[];
   if(tab==='gear')out=GEAR.map(([id,cat,name,qty,p,desc])=>({id,cat,name,qty,p,desc}));
-  if(tab==='todo')out=TODO.map(([id,w,name,o,desc])=>({id,w,name,o,desc}));
+  if(tab==='todo')out=TODO2.map(([id,off,name,desc])=>({id,off,name,desc}));
+  if(tab==='past')out=TODO.filter(t=>t[1]<=40).map(([id,w,name,o,desc])=>({id,w,name,o,desc}));
   if(tab==='bag')out=BAGS.map(([id,cat,name,desc])=>({id,cat,name,desc}));
   for(const[id,c]of Object.entries(S.cu)){if(c&&c.tab===tab)out.push({id,custom:1,cat:String(c.cat||''),name:String(c.name||'(이름 없음)'),qty:String(c.qty||''),p:+c.p||0,w:+c.w||0,desc:String(c.desc||'')})}
   return out.map(it=>{const s=S.st[it.id]||{};const o={...it,s};
     if(!it.custom){if(typeof s.name==='string'&&s.name)o.name=s.name;if(typeof s.qty==='string')o.qty=s.qty;if(typeof s.desc==='string')o.desc=s.desc;if(s.cat&&(CATS[s.cat]||BAGC[s.cat]))o.cat=s.cat;if(+s.p)o.p=+s.p}
-    o.date=okDate(s.date)?s.date:(tab==='todo'&&it.w?wkDate(it.w):'');return o});
+    o.date=okDate(s.date)?s.date:(tab==='todo'&&it.off!=null&&it.off!==undefined?bDate(it.off):tab==='past'&&it.w?wkDate(it.w):'');return o});
 }
 const visible=tab=>items(tab).filter(i=>!i.s.hidden);
 
@@ -487,7 +540,7 @@ let tt=null;function toast(t,canUndo){const el=$('#toast');el.textContent=t;if(c
 /* 행 */
 function row(it,tab){
   const s=it.s,meta=[],t=ymd(today());
-  if(it.date&&(tab==='todo'||s.date)){const late=!s.done&&it.date<t;meta.push(`<span class="num${late?' late':''}">${fmt(it.date)}${late?' · 지남':''}</span>`)}
+  if(it.date&&(tab==='todo'||tab==='past'||s.date)){const late=!s.done&&it.date<t;meta.push(`<span class="num${late?' late':''}">${fmt(it.date)}${late?' · 지남':''}</span>`)}
   if(+s.price)meta.push(`<span class="num">${won(s.price)}</span>`);
   if(s.got)meta.push(`<span>${s.got==='g'?'선물 받음':'물려받음'}</span>`);
   if(s.done&&s.by&&(U||(String(s.by).length<=12&&!/^u_/.test(s.by))))meta.push(`<span>✓ <b data-u="${esc(s.by)}">…</b></span>`);
@@ -537,11 +590,16 @@ function saveNote(){
   S.cu[id]=c;write('custom/'+id,c);closeSheet();render();toast('메모를 저장했어요.');
 }
 function phaseOf(it){const w=it.date?40+dayDiff(it.date,due())/7:it.w||0;return PH.findIndex(([a,b])=>w<b+1)}
+function phase2(i){if(!i.date)return 3;const n=dayDiff(i.date,birth());return n<=30?0:n<=120?1:2}
 function renderTodo(){
   filters('todo');const all=visible('todo').sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));let h='';
-  PH.forEach(([a,b,l],ix)=>{const g=all.filter(i=>{const p=phaseOf(i);return(p<0?PH.length-1:p)===ix});if(!g.length)return;const f=filt('todo',g);const d=g.filter(i=>i.s.done).length;
+  PH2.forEach(([a,b,l],ix)=>{const g=all.filter(i=>phase2(i)===ix);if(!g.length)return;const f=filt('todo',g);const d=g.filter(i=>i.s.done).length;
     h+=`<div class="grp"><h3>${l}</h3><span class="num">${d}/${g.length}</span></div>`+(f.length?`<ul class="list">${f.map(i=>row(i,'todo')).join('')}</ul>`:`<p class="empty">조건에 맞는 항목이 없어요.</p>`)});
+  const past=visible('past'),pd2=past.filter(i=>i.s.done).length;
+  if(past.length)h+=`<details class="past"><summary>지난 준비 (출산 전) <small class="num">${pd2}/${past.length}</small></summary><ul class="list">${past.map(i=>row(i,'past')).join('')}</ul>${restoreBtn('past')}</details>`;
+  const op=document.querySelector('#l-todo details.past')?.open;
   $('#l-todo').innerHTML=h+restoreBtn('todo');
+  if(op){const d=document.querySelector('#l-todo details.past');if(d)d.open=true}
 }
 function renderBag(){
   filters('bag');const all=visible('bag');let h='';
@@ -551,27 +609,31 @@ function renderBag(){
 }
 
 /* 홈 */
+function gaText(){const g=280-dayDiff(due(),ymd(today()));return g<=280?`교정 ${Math.floor(g/7)}주 ${g%7}일`:`교정 생후 ${g-280}일`}
 function renderHome(){
-  const t=today(),D=dayDiff(due(),ymd(t)),gd=280-D,w=Math.floor(gd/7),dd=gd%7;
-  $('#dday').textContent=D>0?`D-${D}`:D===0?'D-DAY':`D+${-D}`;
-  $('#wk').textContent=D>=0?`지금 임신 ${w}주 ${dd}일`:`아기 만난 지 ${-D}일`;
-  const di=$('#due');if(document.activeElement!==di)di.value=due();
-  $('#dueHint').textContent=okDate(S.set.due)?'':'(임시값이에요. 정확한 날짜로 바꿔 주세요)';
-  const pr=[['gear','육아용품'],['todo','할 일'],['bag','출산가방']].map(([k,l])=>{const a=visible(k),d=a.filter(i=>i.s.done).length,p=a.length?Math.round(d/a.length*100):0;return `<a class="pill" href="#${k}" style="color:inherit;text-decoration:none">${l}<b class="num">${p}%</b><small class="num" style="color:var(--mut)">${d}/${a.length}</small><div class="bar"><i style="width:${p}%"></i></div></a>`});
+  const t=today(),tt=ymd(t),n=dayDiff(tt,birth())+1;
+  $('#dday').textContent=n>=1?`${n}일째`:'곧 만나요';
+  $('#wk').textContent=`${gaText()} · ${fmt(birth())} 출생`;
+  for(const[id,v]of[['birth',birth()],['due',due()]]){const el=$('#'+id);if(document.activeElement!==el)el.value=v}
+  const pr=[['gear','육아용품'],['todo','출생 후 할 일'],['bag','퇴원·외출']].map(([k,l])=>{const a=visible(k),d=a.filter(i=>i.s.done).length,p=a.length?Math.round(d/a.length*100):0;return `<a class="pill" href="#${k}" style="color:inherit;text-decoration:none">${l}<b class="num">${p}%</b><small class="num" style="color:var(--mut)">${d}/${a.length}</small><div class="bar"><i style="width:${p}%"></i></div></a>`});
   $('#pills').innerHTML=pr.join('');
-  // 타임라인
-  const st=addD(pd(due()),-70),en=addD(pd(due()),28),span=(en-st)/864e5;
-  const segs=[[30,33,'지금~32주'],[33,36,'33~35'],[36,38,'36~37'],[38,40,'38~출산'],[40,44,'출산 후','post']];
+  // 기념일
+  const ms=[[bDate(49),'50일'],[due(),'원래 예정일'],[bDate(99),'100일'],[bDate(30),'출생신고 마감(1개월)']].filter(([d])=>d>=tt).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,3);
+  $('#mile').innerHTML=ms.map(([d,l])=>{const k=dayDiff(d,tt);return `<li><span>${l} <span class="num" style="color:var(--mut)">${fmt(d)}</span></span><b class="num">${k?'D-'+k:'오늘'}</b></li>`}).join('');
+  // 타임라인: 출생 → 1개월 → 50일 → 예정일 → 100일
+  const pts=[[birth(),'출생'],[bDate(29),'1개월'],[bDate(49),'50일'],[due(),'예정일'],[bDate(99),'100일']].sort((a,b)=>a[0].localeCompare(b[0]));
+  const st=pd(pts[0][0]),en=pd(pts[pts.length-1][0]),span=Math.max(1,(en-st)/864e5);
   const pos=d=>Math.max(0,Math.min(100,(d-st)/864e5/span*100));
-  let sh=segs.map(([a,b,l,c])=>`<div class="seg${c?' '+c:''}" style="width:${(b-a)/14*100}%">${l}</div>`).join('');
+  let sh='';for(let i=0;i<pts.length-1;i++){const w=pos(pd(pts[i+1][0]))-pos(pd(pts[i][0]));sh+=`<div class="seg${pts[i+1][1]==='100일'?' post':''}" style="width:${w}%">${['첫 달','~50일','~예정일','~100일'][i]||''}</div>`}
   sh+=`<div class="pin due" style="left:${pos(pd(due()))}%"><span>예정일</span></div>`;
   if(t>=st&&t<=en)sh+=`<div class="pin" style="left:${pos(t)}%"><span>오늘</span></div>`;
   $('#strip').innerHTML=sh;
+  $('#ticks').innerHTML=pts.filter(p=>p[1]!=='예정일').map(([d,l])=>`<span style="left:${pos(pd(d))}%">${l}</span>`).join('');
   // 지금 챙길 일
-  const lim=ymd(addD(t,14)),tt=ymd(t);
+  const lim=ymd(addD(t,14));
   const soon=visible('todo').filter(i=>!i.s.done&&i.date&&i.date<=lim).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
   const evs=Object.entries(S.ev).filter(([,e])=>e&&okDate(e.date)&&e.date>=tt&&e.date<=lim).sort((a,b)=>a[1].date.localeCompare(b[1].date)).slice(0,4);
-  $('#soon').innerHTML=(soon.map(i=>row(i,'todo')).join('')+evs.map(([id,e])=>evRow(id,e,1)).join(''))||'<li class="empty">2주 안에 할 일이 없어요. 할 일 탭에서 미리 해도 좋아요.</li>';
+  $('#soon').innerHTML=(soon.map(i=>row(i,'todo')).join('')+evs.map(([id,e])=>evRow(id,e,1)).join(''))||'<li class="empty">2주 안에 마감인 할 일이 없어요.</li>';
   // 예산
   const priced=['gear','bag'].flatMap(k=>visible(k)).filter(i=>+i.s.price>0);
   const spent=priced.filter(i=>i.s.done).reduce((a,i)=>a+ +i.s.price,0),plan=priced.filter(i=>!i.s.done).reduce((a,i)=>a+ +i.s.price,0),bud=+S.set.budget||0;
@@ -596,18 +658,19 @@ function marks(){
   for(const[id,e]of Object.entries(S.ev))if(e&&okDate(e.date))add(e.date,'e',[id,e]);
   return m;
 }
+function specialDay(k){return k===birth()?'대장이 생일':k===due()?'원래 예정일':k===bDate(49)?'50일':k===bDate(99)?'100일':''}
 function renderCal(){
   const t=today(),tt=ymd(t);if(!calM)calM=new Date(t.getFullYear(),t.getMonth(),1);if(!calSel)calSel=tt;
   const m=marks(),y=calM.getFullYear(),mo=calM.getMonth();
   $('#calT').textContent=`${y}년 ${mo+1}월`;
   const s0=addD(calM,-calM.getDay());let h=['일','월','화','수','목','금','토'].map(d=>`<div class="dw">${d}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s0,i),k=ymd(d),mk=m[k];if(i===35&&d.getMonth()!==mo)break;
-    const isDue=k===due();const dots=mk?mk.t.map(x=>`<i class="${x.s.done?'k':''}"></i>`).join('')+mk.e.map(()=>'<i class="e"></i>').join(''):'';
-    const lb=isDue?'출산 예정일':mk?(mk.e[0]?mk.e[0][1].title:mk.t[0].name):'';
+    const sp=specialDay(k),isDue=!!sp;const dots=mk?mk.t.map(x=>`<i class="${x.s.done?'k':''}"></i>`).join('')+mk.e.map(()=>'<i class="e"></i>').join(''):'';
+    const lb=sp?sp:mk?(mk.e[0]?mk.e[0][1].title:mk.t[0].name):'';
     h+=`<button type="button" class="day${d.getMonth()!==mo?' out':''}${k===tt?' today':''}${k===calSel?' sel':''}${isDue?' due':''}" data-day="${k}" aria-label="${fmt(k)}${lb?', '+esc(lb):''}"><span class="n num">${d.getDate()}</span><span class="dots">${dots}</span>${lb?`<span class="lbl">${esc(lb)}</span>`:''}</button>`}
   $('#cg').innerHTML=h;
   const sm=m[calSel]||{t:[],e:[]};
-  $('#selT').textContent=`${fmt(calSel)}${calSel===due()?' · 출산 예정일':''}`;
+  $('#selT').textContent=`${fmt(calSel)}${specialDay(calSel)?' · '+specialDay(calSel):''}`;
   $('#selL').innerHTML=(sm.t.map(i=>row(i,i.tab||'todo')).join('')+sm.e.map(([id,e])=>evRow(id,e)).join(''))||'<li class="empty">이 날은 일정이 없어요.</li>';
   const lim=ymd(addD(t,30));const up=[];
   Object.keys(m).filter(k=>k>=tt&&k<=lim).sort().forEach(k=>{m[k].e.forEach(([id,e])=>up.push(evRow(id,e,1)));m[k].t.filter(i=>!i.s.done).forEach(i=>up.push(row(i,i.tab||'todo')))});
@@ -647,7 +710,7 @@ function openSheet(id,tab){
   if(tab==='gear')h+=`<label class="fld"><span>분류</span><select id="eC">${Object.entries(CATS).map(([k,l])=>`<option value="${k}"${(it?it.cat:defCat)===k?' selected':''}>${l}</option>`).join('')}</select></label><label class="fld"><span>수량</span><input id="eQ" maxlength="20" value="${it?esc(it.qty):''}"></label><label class="fld"><span>우선순위</span><select id="eP">${[1,2,3].map(p=>`<option value="${p}"${(it?it.p:1)===p?' selected':''}>${P[p]}</option>`).join('')}</select></label>`;
   if(tab==='bag')h+=`<label class="fld"><span>가방</span><select id="eC">${Object.entries(BAGC).map(([k,l])=>`<option value="${k}"${(it?it.cat:defCat)===k?' selected':''}>${l}</option>`).join('')}</select></label>`;
   h+=`<label class="fld"><span>설명</span><textarea id="eS" rows="2" maxlength="300">${it?esc(it.desc):''}</textarea></label>`;
-  h+=`<label class="fld"><span>${tab==='todo'?'날짜':'날짜(선택: 사러 갈 날, 배송일 등 · 달력에 표시)'}</span><input type="date" id="eD" value="${it&&(tab==='todo'?it.date:okDate(s.date)?s.date:'')||(isNew&&tab==='todo'?ymd(addD(today(),7)):'')}"></label>`;
+  h+=`<label class="fld"><span>${tab==='todo'||tab==='past'?'날짜':'날짜(선택: 사러 갈 날, 배송일 등 · 달력에 표시)'}</span><input type="date" id="eD" value="${it&&(tab==='todo'||tab==='past'?it.date:okDate(s.date)?s.date:'')||(isNew&&tab==='todo'?ymd(addD(today(),7)):'')}"></label>`;
   if(tab!=='todo')h+=`<label class="fld"><span>금액(원)</span><input id="eM" inputmode="numeric" placeholder="0" value="${+s.price?(+s.price).toLocaleString('ko-KR'):''}"></label>`;
   if(tab==='gear')h+=`<div class="fld"><span>받은 것</span><div class="seg2" data-seg="got">${[['','아니요'],['g','선물 받음'],['h','물려받음']].map(([k,l])=>`<button type="button" data-v="${k}" class="${ed.got===k?'on':''}">${l}</button>`).join('')}</div></div>`;
   h+=`<label class="fld"><span>메모(브랜드, 구매처, 링크 등)</span><textarea id="eT" rows="2" maxlength="300">${esc(s.memo||'')}</textarea></label>`;
@@ -666,7 +729,7 @@ $('#shF').addEventListener('submit',ev=>{
     const c={tab,...fields,w:0};S.cu[id]=c;write('custom/'+id,c)}
   const d=$('#eD').value,patch={memo:$('#eT').value.trim()};
   if(builtin)Object.assign(patch,fields);
-  const base=items(tab).find(i=>i.id===id);const auto=tab==='todo'&&base&&base.w?wkDate(base.w):'';
+  const base=items(tab).find(i=>i.id===id);const auto=base?(tab==='todo'&&base.off!=null?bDate(base.off):tab==='past'&&base.w?wkDate(base.w):''):'';
   patch.date=okDate(d)&&d!==auto?d:'';
   if($('#eM'))patch.price=num($('#eM').value);
   if(tab==='gear')patch.got=ed.got;
@@ -717,6 +780,7 @@ $('#evf').addEventListener('submit',e=>{
   const ev={date:calSel,title,time:$('#evH').value||'',by:me||''};
   S.ev[id]=ev;write('events/'+id,ev);$('#evT').value='';$('#evH').value='';render();toast('일정을 추가했어요.');
 });
+$('#birth').addEventListener('change',e=>{const v=e.target.value;if(!okDate(v))return;S.set={...S.set,birth:v};write('meta/settings',{...S.set});render()});
 $('#due').addEventListener('change',e=>{const v=e.target.value;if(!okDate(v))return;S.set={...S.set,due:v};write('meta/settings',{...S.set});render()});
 document.addEventListener('input',e=>{if(e.target.id==='memoQ'){memoQ=e.target.value;renderMemo()}});
 let bt=null;
