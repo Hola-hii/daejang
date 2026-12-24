@@ -274,7 +274,24 @@ h3{font-size:22px;margin:0 0 10px}
 .vthumb{position:relative;display:block;padding:0;border:0;background:var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:zoom-in}
 .vthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .vx{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
-.wchart{display:block;margin-bottom:14px}
+.wchart{display:block;margin:8px 0 4px}
+.whead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.whead h3{margin:0}
+.wsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.wsum>div{background:var(--band);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.wsum span{font-size:13px;color:var(--mut)}.wsum b{font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.1;color:var(--sup)}.wsum em{font-style:normal;font-size:13px;color:var(--mut)}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wcol{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.wcol:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wcol.none{opacity:.6}
+.wv{font-size:14px;font-weight:700}
+.wbar{height:70px;width:60%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+.wbar i{display:block;width:100%;min-height:3px;background:var(--sup);border-radius:5px 5px 1px 1px}
+.wbar i.neg{background:var(--acc);opacity:.75}
+.wg{font-size:13px;color:var(--sup);font-weight:700;min-height:18px;text-align:center;line-height:1.1}
+.wg.neg{color:var(--acc)}.wg small{display:block;font-size:11px;font-weight:400;color:var(--mut)}
+.wcol small.td{color:var(--ink);font-weight:700}
+.wcol>small{font-size:12px;color:var(--mut)}
+@media(max-width:380px){.wv{font-size:12px}.wg{font-size:12px}}
 .lbx{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .lbx[hidden]{display:none}.lbx img{max-width:100%;max-height:100%;border-radius:8px}
 </style>
@@ -513,7 +530,7 @@ const WORDS=[
 ['원더윅스','아기가 유난히 보채는 시기를 묶어 부르는 말. 대부분 지나가요.']
 ];
 
-const S={st:{},cu:{},ev:{},set:{},fd:{},vi:{}};
+const S={st:{},cu:{},ev:{},set:{},fd:{},vi:{},wt:{}};
 let db=null,U=null,me=null,online=false,tmr=null,view='home',calM=null,calSel=null;
 const F={gear:{c:'',p:0,left:0},todo:{left:0},bag:{c:'',left:0},log:{c:'feed'}};
 const pad=n=>String(n).padStart(2,'0');
@@ -546,7 +563,7 @@ const visible=tab=>items(tab).filter(i=>!i.s.hidden);
 /* 저장 */
 const LS='baby-ready-v1';
 function saveLocal(){if(online)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&typeof j==='object'){for(const k of['st','cu','ev','set','fd','vi'])if(j[k])S[k]=j[k]}}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&typeof j==='object'){for(const k of['st','cu','ev','set','fd','vi','wt'])if(j[k])S[k]=j[k]}}catch(e){}}
 const chains={};
 function write(path,data){
   if(!online){saveLocal();return Promise.resolve()}
@@ -555,12 +572,13 @@ function write(path,data){
     toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'저장할 권한이 없어요. 공유 권한(편집자)을 확인해 주세요.':e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼어요.':'저장하지 못했어요. 잠시 후 다시 해 주세요.')});
 }
 /* 백업 */
-function backupJSON(){return JSON.stringify({app:'daejang',v:1,at:new Date().toISOString(),st:S.st,cu:S.cu,ev:S.ev,set:S.set,fd:S.fd,vi:S.vi})}
+function backupJSON(){return JSON.stringify({app:'daejang',v:1,at:new Date().toISOString(),st:S.st,cu:S.cu,ev:S.ev,set:S.set,fd:S.fd,vi:S.vi,wt:S.wt})}
 async function importBackup(txt){
   let j;try{j=JSON.parse(txt)}catch(e){return toast('백업 내용을 읽을 수 없어요. 전체를 그대로 붙여 넣었는지 확인해 주세요.')}
   if(!j||j.app!=='daejang'||typeof j.st!=='object')return toast('대장이와 함께♥ 백업이 아니에요.');
   const ops=[],idOk=k=>/^[A-Za-z0-9_-]{1,80}$/.test(k);S.fd=S.fd||{};S.vi=S.vi||{};
   for(const[k,col]of[['st','state'],['cu','custom'],['ev','events'],['fd','feeds'],['vi','visits']]){const o=j[k]&&typeof j[k]==='object'?j[k]:{};for(const[id,v]of Object.entries(o))if(idOk(id)&&v&&typeof v==='object'){S[k][id]={...v};ops.push(['/'+col+'/'+id,v])}}
+  if(j.wt&&j.wt.e&&typeof j.wt.e==='object'){S.wt={e:{...(S.wt.e||{}),...j.wt.e}};ops.push(['/meta/weights',S.wt])}
   if(j.set&&typeof j.set==='object'){S.set={...S.set,...j.set};ops.push(['/meta/settings',S.set])}
   render();setNote(`백업 불러오는 중… (0/${ops.length})`);
   for(let i=0;i<ops.length;i+=10){await Promise.all(ops.slice(i,i+10).map(([p,v])=>write(p.slice(1),v)));setNote(`백업 불러오는 중… (${Math.min(i+10,ops.length)}/${ops.length})`)}
@@ -669,20 +687,62 @@ function loadPhoto(pid){
   db.doc('photos/'+pid).get().then(d=>{const u=d.exists&&d.data().d;PHC[pid]=typeof u==='string'&&u.startsWith('data:image/')?u:'';paintPhotos()}).catch(()=>{delete PHC[pid]});
 }
 function paintPhotos(){document.querySelectorAll('img[data-pid]').forEach(im=>{const u=PHC[im.dataset.pid];if(u&&im.src!==u)im.src=u})}
-function wtChart(vs){
-  const pts=vs.filter(v=>v.wt>0).sort((a,b)=>a.date.localeCompare(b.date));if(pts.length<2)return '';
-  const W=Math.max(280,Math.min(($('#l-log')||{}).clientWidth||340,900)),H=170,P=28;
+function weights(){
+  const m={};visits().forEach(v=>{if(v.wt>0&&!(v.date in m))m[v.date]=v.wt});
+  const e=(S.wt&&S.wt.e)||{};for(const[d,g]of Object.entries(e))if(okDate(d)&&+g>0)m[d]=Math.round(+g);
+  return m;
+}
+function putWt(date,g){
+  const e={...((S.wt&&S.wt.e)||{})};if(g)e[date]=g;else delete e[date];S.wt={e};
+  if(online&&db.mergeEntry){const p='meta/weights';chains[p]=(chains[p]||Promise.resolve()).then(()=>db.mergeEntry(p,date,g||null)).catch(()=>toast('저장하지 못했어요. 잠시 후 다시 해 주세요.'))}
+  else write('meta/weights',S.wt);
+}
+function gainOf(m,d){const ks=Object.keys(m).filter(k=>k<d).sort();const p=ks[ks.length-1];if(!p||!m[d])return null;return{g:m[d]-m[p],days:dayDiff(d,p)}}
+const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
+function wtWeek(){
+  const m=weights(),tt=ymd(today());
+  const days=[...Array(7)].map((_,i)=>ymd(addD(today(),i-6)));
+  const rows=days.map(d=>({d,w:m[d]||0,gn:m[d]?gainOf(m,d):null}));
+  const mx=Math.max(10,...rows.map(r=>r.gn?Math.abs(r.gn.g/r.gn.days):0));
+  const ks=Object.keys(m).sort(),last=ks[ks.length-1];
+  // 7일 요약: 창 안 마지막 값과, 창 시작 전 마지막 값(없으면 창 안 첫 값) 비교
+  const inW=ks.filter(k=>k>=days[0]),before=ks.filter(k=>k<days[0]),st=before.length?before[before.length-1]:inW[0],en=inW[inW.length-1];
+  let sum='';
+  if(st&&en&&st!==en){const dd=dayDiff(en,st),tot=m[en]-m[st],avg=tot/dd,gkd=avg/(m[st]/1000);sum=`<div class="wsum"><div><span>최근 증량</span><b class="num">${sg(tot)}g</b><em class="num">${fmt(st)} → ${fmt(en)} (${dd}일)</em></div><div><span>하루 평균</span><b class="num">${sg(Math.round(avg))}g</b><em class="num">${gkd.toFixed(1)} g/kg/일</em></div></div>`}
+  const cols=rows.map(r=>{
+    const lbl=`${pd(r.d).getMonth()+1}/${pd(r.d).getDate()}`;
+    if(!r.w)return `<button type="button" class="wcol none" data-wday="${r.d}" aria-label="${fmt(r.d)} 몸무게 입력"><span class="wv">—</span><span class="wbar"></span><span class="wg"></span><small class="num${r.d===tt?' td':''}">${lbl}</small></button>`;
+    const g=r.gn,per=g?g.g/g.days:0,hgt=Math.round(Math.abs(per)/mx*100);
+    return `<button type="button" class="wcol" data-wday="${r.d}" aria-label="${fmt(r.d)} ${r.w}g${g?', '+sg(g.g)+'g':''}"><span class="wv num">${r.w}</span><span class="wbar">${g?`<i class="${per<0?'neg':''}" style="height:${hgt}%"></i>`:''}</span><span class="wg num ${g&&g.g<0?'neg':''}">${g?sg(g.g)+(g.days>1?`<small>/${g.days}일</small>`:''):'첫 기록'}</span><small class="num${r.d===tt?' td':''}">${lbl}</small></button>`;
+  }).join('');
+  return `<div class="whead"><h3>몸무게 (최근 7일)</h3><button type="button" class="btn ghost" id="wtAdd">+ 몸무게</button></div>${sum}<div class="wgrid">${cols}</div><p class="note" style="padding:6px 0 14px">막대는 전날보다 늘어난 양이에요. 날짜를 누르면 그날 몸무게를 넣거나 고칠 수 있어요.${last?` 마지막 기록 ${fmt(last)} ${m[last]}g.`:''}</p>`;
+}
+function wtTrend(){
+  const m=weights(),pts=Object.keys(m).sort().map(d=>({date:d,wt:m[d]}));if(pts.length<2||dayDiff(pts[pts.length-1].date,pts[0].date)<8)return '';
+  const W=Math.max(280,Math.min(($('#l-log')||{}).clientWidth||340,900)),H=150,P=28;
   const ws=pts.map(p=>p.wt),lo=Math.min(...ws)-30,hi=Math.max(...ws)+30;
   const t0=pd(pts[0].date),t1=pd(pts[pts.length-1].date),sp=Math.max(1,t1-t0);
   const X=p=>P+(pd(p.date)-t0)/sp*(W-2*P),Y=w=>H-P-(w-lo)/(hi-lo)*(H-2*P);
-  const line=pts.map(p=>`${X(p).toFixed(1)},${Y(p.wt).toFixed(1)}`).join(' ');
   const f=pts[0],l=pts[pts.length-1];
-  return `<h3 style="margin-top:6px">몸무게 변화</h3><svg class="wchart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="몸무게 ${f.wt}g에서 ${l.wt}g"><polyline points="${line}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p.wt).toFixed(1)}" r="4" fill="var(--acc)"/>`).join('')}<text x="${X(f)}" y="${Y(f.wt)-10}" font-size="13" fill="var(--ink)">${f.wt}g</text><text x="${X(l)}" y="${Y(l.wt)-10}" font-size="13" fill="var(--ink)" text-anchor="end">${l.wt}g</text><text x="${P}" y="${H-6}" font-size="12" fill="var(--mut)">${fmt(f.date)}</text><text x="${W-P}" y="${H-6}" font-size="12" fill="var(--mut)" text-anchor="end">${fmt(l.date)}</text></svg>`;
+  return `<details class="past" style="margin:0 0 14px"><summary>전체 기간 추세 <small class="num">${fmt(f.date)} ${f.wt}g → ${fmt(l.date)} ${l.wt}g</small></summary><svg class="wchart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="몸무게 ${f.wt}g에서 ${l.wt}g"><polyline points="${pts.map(p=>`${X(p).toFixed(1)},${Y(p.wt).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p.wt).toFixed(1)}" r="3" fill="var(--acc)"/>`).join('')}<text x="${P}" y="${H-6}" font-size="12" fill="var(--mut)">${fmt(f.date)}</text><text x="${W-P}" y="${H-6}" font-size="12" fill="var(--mut)" text-anchor="end">${fmt(l.date)}</text></svg></details>`;
+}
+function openWt(date){
+  const m=weights(),d=date||ymd(today());ed={wtE:1};
+  $('#shF').innerHTML=`<h3 id="shT">몸무게 기록</h3>
+  <label class="fld"><span>날짜</span><input type="date" id="wD" value="${d}"></label>
+  <label class="fld"><span>몸무게(g)</span><input id="wG" inputmode="numeric" value="${m[d]||''}" placeholder="예: 1550"></label>
+  <p class="note" id="wHint" style="padding:0"></p>
+  <div class="acts">${m[d]?'<button type="button" class="btn ghost" id="wDel">이 날 기록 지우기</button>':'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eX">취소</button><button class="btn pri">저장</button></span></div>`;
+  $('#ov').hidden=false;$('#wG').focus();
+}
+function saveWt(){
+  const d=$('#wD').value,g=num($('#wG').value);if(!okDate(d))return toast('날짜를 확인해 주세요.');if(!g||g<300||g>10000)return toast('몸무게를 g 단위로 넣어 주세요. 예: 1550');
+  putWt(d,g);closeSheet();render();toast('몸무게를 기록했어요.');
 }
 function renderVisit(){
-  const vs=visits();let h=wtChart(vs);
+  const vs=visits();let h=wtWeek()+wtTrend();
   const show=vs.slice(0,visitN);
-  h+=show.length?`<ul class="vlist">${show.map(v=>{v.ph.forEach(loadPhoto);const n=dayDiff(v.date,birth())+1;return `<li class="vcard"><button type="button" class="vhead" data-visit="${esc(v.id)}"><b>${fmt(v.date)}${/^\d\d:\d\d$/.test(v.time||'')?' '+esc(v.time):''}</b><span class="num">생후 ${n}일</span>${v.wt?`<span class="pr p2 num">${v.wt}g</span>`:''}</button>${v.who?`<div class="mt" style="margin:4px 0"><span>${esc(v.who)}</span></div>`:''}${v.memo?`<p class="vmemo">${esc(v.memo)}</p>`:''}${v.ph.length?`<div class="vph">${v.ph.map(p=>`<button type="button" class="vthumb" data-lb="${esc(p)}"><img data-pid="${esc(p)}" alt="면회 사진" src="${PHC[p]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"></button>`).join('')}</div>`:''}</li>`}).join('')}</ul>`:'<p class="empty">아직 면회 기록이 없어요. + 면회 기록으로 첫 만남을 남겨 보세요.</p>';
+  h+=show.length?`<ul class="vlist">${show.map(v=>{v.ph.forEach(loadPhoto);const n=dayDiff(v.date,birth())+1;return `<li class="vcard"><button type="button" class="vhead" data-visit="${esc(v.id)}"><b>${fmt(v.date)}${/^\d\d:\d\d$/.test(v.time||'')?' '+esc(v.time):''}</b><span class="num">생후 ${n}일</span>${v.wt?(()=>{const g=gainOf(weights(),v.date);return `<span class="pr p2 num">${v.wt}g${g?' ('+sg(g.g)+')':''}</span>`})():''}</button>${v.who?`<div class="mt" style="margin:4px 0"><span>${esc(v.who)}</span></div>`:''}${v.memo?`<p class="vmemo">${esc(v.memo)}</p>`:''}${v.ph.length?`<div class="vph">${v.ph.map(p=>`<button type="button" class="vthumb" data-lb="${esc(p)}"><img data-pid="${esc(p)}" alt="면회 사진" src="${PHC[p]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"></button>`).join('')}</div>`:''}</li>`}).join('')}</ul>`:'<p class="empty">아직 면회 기록이 없어요. + 면회 기록으로 첫 만남을 남겨 보세요.</p>';
   if(vs.length>visitN)h+=`<button type="button" class="btn ghost restore" id="moreVisit">이전 면회 더 보기</button>`;
   $('#l-log').innerHTML=h;
 }
@@ -717,7 +777,7 @@ async function saveVisit(){
   }catch(e){btn.disabled=false;btn.textContent='저장';return toast('사진을 올리지 못했어요. 잠시 후 다시 해 주세요.')}
   old.filter(p=>!ids.includes(p)).forEach(p=>write('photos/'+p,null));
   const v={date,time:$('#vT').value||'',who:$('#vW').value.trim(),wt:num($('#vG').value),memo:$('#vM').value.trim(),ph:ids,by:me||'',at:Date.now()};
-  S.vi={...S.vi,[id]:v};write('visits/'+id,v);closeSheet();render();toast('면회 기록을 저장했어요.');
+  S.vi={...S.vi,[id]:v};write('visits/'+id,v);if(v.wt)putWt(date,v.wt);closeSheet();render();toast('면회 기록을 저장했어요.');
 }
 function renderLog(){
   const c=F.log.c;
@@ -879,7 +939,7 @@ function openSheet(id,tab){
 function closeSheet(){$('#ov').hidden=true;ed=null}
 const num=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#shF').addEventListener('submit',ev=>{
-  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
+  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.wtE)return saveWt();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
   const nm=$('#eN'),name=nm.value.trim();if(!name)return nm.focus();
   const fields={name,cat:$('#eC')?$('#eC').value:'',qty:$('#eQ')?$('#eQ').value.trim():'',p:$('#eP')?+$('#eP').value:0,desc:$('#eS').value.trim()};
   const builtin=id&&!S.cu[id];
@@ -898,6 +958,7 @@ $('#ov').addEventListener('click',e=>{
   if(e.target.id==='ov'||e.target.id==='eX')return closeSheet();
   const sb=e.target.closest('.seg2 button');
   if(sb){const k=sb.parentElement.dataset.seg;ed[k]=sb.dataset.v;sb.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sb));if(ed.feed)feedKind();return}
+  if(e.target.id==='wDel'&&ed&&ed.wtE){const d=$('#wD').value;closeSheet();if(okDate(d)){const before=weights()[d];putWt(d,null);render();undo=()=>{putWt(d,before);render()};toast('몸무게 기록을 지웠어요.',1)}return}
   const qb=e.target.closest('[data-ml]');if(qb){const m=$('#fM');m.value=Math.max(0,num(m.value)+ +qb.dataset.ml);return}
   const rb=e.target.closest('[data-rmph]');if(rb){vPh.splice(+rb.dataset.rmph,1);paintVPh();return}
   if(e.target.id==='vDel'&&ed&&ed.visit){if(!ed.armed){ed.armed=1;e.target.textContent='한 번 더 누르면 삭제';return}const id=ed.id,v=S.vi[id];closeSheet();if(v){(Array.isArray(v.ph)?v.ph:[]).forEach(p=>write('photos/'+p,null));const vv={...S.vi};delete vv[id];S.vi=vv;write('visits/'+id,null);render();toast('면회 기록을 지웠어요.')}return}
@@ -928,6 +989,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.lc){F.log.c=b.dataset.lc;return render()}
   if(b.id==='logAdd')return F.log.c==='feed'?openFeed(null):openVisit(null);
   if(b.dataset.feed)return openFeed(b.dataset.feed);
+  if(b.dataset.wday)return openWt(b.dataset.wday);
+  if(b.id==='wtAdd')return openWt(null);
   if(b.dataset.visit)return openVisit(b.dataset.visit);
   if(b.dataset.lb){const u=PHC[b.dataset.lb];if(u){$('#lbImg').src=u;$('#lbx').hidden=false}return}
   if(b.id==='moreFeed'){feedDays+=14;return render()}
@@ -955,6 +1018,7 @@ $('#due').addEventListener('change',e=>{const v=e.target.value;if(!okDate(v))ret
 document.addEventListener('input',e=>{if(e.target.id==='memoQ'){memoQ=e.target.value;renderMemo()}});
 $('#lbx').addEventListener('click',()=>{$('#lbx').hidden=true;$('#lbImg').removeAttribute('src')});
 document.addEventListener('change',async e=>{if(e.target.id!=='vFile')return;const fs=[...e.target.files].slice(0,Math.max(0,3-vPh.length));if(e.target.files.length>fs.length)toast('사진은 최대 3장까지예요.');for(const f of fs){try{vPh.push({d:await shrink(f)});paintVPh()}catch(err){toast('이 사진은 불러올 수 없어요.')}}e.target.value=''});
+document.addEventListener('input',e=>{if(e.target.id==='wD'){const w=weights()[e.target.value];$('#wG').value=w||'';$('#wHint').textContent=w?'이 날 기록이 있어서 불러왔어요. 고치면 덮어써요.':''}});
 document.addEventListener('input',e=>{if(e.target.id==='fL'||e.target.id==='fR'){const t=num($('#fL').value)+num($('#fR').value);if(t)$('#fM').value=t}});
 setInterval(()=>{if(view==='log'&&F.log.c==='feed'&&$('#ov').hidden)renderFeed()},60000);
 let bt=null;
@@ -1005,17 +1069,17 @@ renderWords();loadLocal();show();
   const base=['rooms',room];
   const wrapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
   db={
-    doc:p=>{const r=FS.doc(fsdb,...base,...p.split('/'));return{set:d=>FS.setDoc(r,d),get:()=>FS.getDoc(r).then(wrapDoc),delete:()=>FS.deleteDoc(r),onSnapshot:(n,er)=>FS.onSnapshot(r,s=>n(wrapDoc(s)),er)}},
+    doc:p=>{const r=FS.doc(fsdb,...base,...p.split('/'));return{set:d=>FS.setDoc(r,d),get:()=>FS.getDoc(r).then(wrapDoc),delete:()=>FS.deleteDoc(r),onSnapshot:(n,er)=>FS.onSnapshot(r,{includeMetadataChanges:true},s=>n(wrapDoc(s)),er)}},
     mergeEntry:(p,k,v)=>FS.setDoc(FS.doc(fsdb,...base,...p.split('/')),{e:{[k]:v===null?FS.deleteField():v}},{merge:true}),
-    collection:p=>{const c=FS.collection(fsdb,...base,...p.split('/'));return{onSnapshot:(n,er)=>FS.onSnapshot(c,s=>n({docs:s.docs.map(wrapDoc),metadata:s.metadata}),er)}}
+    collection:p=>{const c=FS.collection(fsdb,...base,...p.split('/'));return{onSnapshot:(n,er)=>FS.onSnapshot(c,{includeMetadataChanges:true},s=>n({docs:s.docs.map(wrapDoc),metadata:s.metadata}),er)}}
   };
   startSync();
 })();
 /*SYNC*/
 function startSync(){
-  online=true;S.st={};S.cu={};S.ev={};S.set={};S.fd={};S.vi={};render();
+  online=true;S.st={};S.cu={};S.ev={};S.set={};S.fd={};S.vi={};S.wt={};render();
   setNote('불러오는 중…');
-  let fresh=0;const done=()=>{if(++fresh>=6){clearTimeout(tmr);setNote('')}};
+  let fresh=0;const done=()=>{if(++fresh>=7){clearTimeout(tmr);setNote('')}};
   tmr=setTimeout(()=>setNote('공유 데이터를 아직 못 불러왔어요. 연결이 느리거나 끊겼을 수 있어요.'),10000);
   const fail=()=>{clearTimeout(tmr);setNote('공유 데이터에 연결하지 못했어요. 페이지를 다시 열어 주세요.')};
   for(const[col,key]of[['state','st'],['custom','cu'],['events','ev'],['feeds','fd'],['visits','vi']]){
@@ -1023,6 +1087,7 @@ function startSync(){
     db.collection(col).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{if(d.exists)o[d.id]={...d.data()}});S[key]=o;if(first&&!snap.metadata.fromCache){first=0;done()}render()},fail);
   }
   let f1=1;
+  let f2=1;db.doc('meta/weights').onSnapshot(d=>{S.wt=d.exists?{...d.data()}:{};if(f2&&!d.metadata.fromCache){f2=0;done()}render()},fail);
   db.doc('meta/settings').onSnapshot(d=>{S.set=d.exists?{...d.data()}:{};if(f1&&!d.metadata.fromCache){f1=0;done()}render()},fail);
 }
 }
