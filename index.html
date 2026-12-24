@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>대장이 맞이 준비</title>
+<title>대장이와 함께♥</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="대장이 맞이 준비">
+<meta name="apple-mobile-web-app-title" content="대장이와 함께♥">
 <meta name="theme-color" content="#ffe4d7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
@@ -87,7 +87,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <div class="hero"><div class="wrap">
 <div class="hgrid">
 <div>
-<div class="brand"><img src="icon.png" alt="" width="56" height="56"><span>대장이 맞이 준비</span></div>
+<div class="brand"><img src="icon.png" alt="" width="56" height="56"><span>대장이와 함께♥</span></div>
 <div class="kick">대장이 태어난 지</div>
 <h1 class="dday" id="dday"></h1>
 <div class="wk" id="wk"></div>
@@ -519,7 +519,7 @@ function write(path,data){
 function backupJSON(){return JSON.stringify({app:'daejang',v:1,at:new Date().toISOString(),st:S.st,cu:S.cu,ev:S.ev,set:S.set})}
 async function importBackup(txt){
   let j;try{j=JSON.parse(txt)}catch(e){return toast('백업 내용을 읽을 수 없어요. 전체를 그대로 붙여 넣었는지 확인해 주세요.')}
-  if(!j||j.app!=='daejang'||typeof j.st!=='object')return toast('대장이 맞이 준비 백업이 아니에요.');
+  if(!j||j.app!=='daejang'||typeof j.st!=='object')return toast('대장이와 함께♥ 백업이 아니에요.');
   const ops=[],idOk=k=>/^[A-Za-z0-9_-]{1,80}$/.test(k);
   for(const[k,col]of[['st','state'],['cu','custom'],['ev','events']]){const o=j[k]&&typeof j[k]==='object'?j[k]:{};for(const[id,v]of Object.entries(o))if(idOk(id)&&v&&typeof v==='object'){S[k][id]={...v};ops.push(['/'+col+'/'+id,v])}}
   if(j.set&&typeof j.set==='object'){S.set={...S.set,...j.set};ops.push(['/meta/settings',S.set])}
