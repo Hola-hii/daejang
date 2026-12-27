@@ -279,7 +279,24 @@ h3{font-size:22px;margin:0 0 10px}
 .wsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .wsum>div{background:var(--band);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .wsum span{font-size:13px;color:var(--mut)}.wsum b{font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.1;color:var(--sup)}.wsum em{font-style:normal;font-size:13px;color:var(--mut)}
-.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wscroll{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.wscroll .wcol{flex:0 0 calc((100% - 24px)/7);min-width:48px;scroll-snap-align:end}
+.wrange{font-size:13px;color:var(--mut);margin:2px 0 6px;min-height:18px}
+.wcard{all:unset;box-sizing:border-box;cursor:pointer;background:var(--band);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.wcard:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wcard span{font-size:13px;color:var(--mut)}.wcard b{font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.1;color:var(--sup)}.wcard em{font-style:normal;font-size:13px;color:var(--mut)}
+.wsum3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wsum3>div{background:var(--band);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.wsum3 span{font-size:13px;color:var(--mut)}.wsum3 b{font-family:Jua,sans-serif;font-weight:400;font-size:24px;line-height:1.15;color:var(--ink)}.wsum3 em{font-style:normal;font-size:13px;color:var(--mut)}
+.wtab{width:100%;border-collapse:collapse;font-size:15px}
+.wtab th{font-size:13px;color:var(--mut);font-weight:400;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+.wtab th:first-child,.wtab td:first-child{text-align:left}
+.wtab td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.wtab td small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:2px}
+.wtab th{white-space:nowrap}
+.wtab tr[data-wrow]{cursor:pointer}
+.wtab .pos{color:var(--sup);font-weight:700}.wtab .neg{color:var(--acc);font-weight:700}
+@media(max-width:600px){.wtab td:first-child{white-space:normal}}
 .wcol{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .wcol:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wcol.none{opacity:.6}
@@ -687,9 +704,13 @@ function loadPhoto(pid){
   db.doc('photos/'+pid).get().then(d=>{const u=d.exists&&d.data().d;PHC[pid]=typeof u==='string'&&u.startsWith('data:image/')?u:'';paintPhotos()}).catch(()=>{delete PHC[pid]});
 }
 function paintPhotos(){document.querySelectorAll('img[data-pid]').forEach(im=>{const u=PHC[im.dataset.pid];if(u&&im.src!==u)im.src=u})}
+const BW0=1480;
+const bw=()=>+S.set.bw>0?Math.round(+S.set.bw):BW0;
+const wf=n=>Math.round(n).toLocaleString('ko-KR');
 function weights(){
   const m={};visits().forEach(v=>{if(v.wt>0&&!(v.date in m))m[v.date]=v.wt});
   const e=(S.wt&&S.wt.e)||{};for(const[d,g]of Object.entries(e))if(okDate(d)&&+g>0)m[d]=Math.round(+g);
+  if(!(birth() in m))m[birth()]=bw();
   return m;
 }
 function putWt(date,g){
@@ -697,52 +718,115 @@ function putWt(date,g){
   if(online&&db.mergeEntry){const p='meta/weights';chains[p]=(chains[p]||Promise.resolve()).then(()=>db.mergeEntry(p,date,g||null)).catch(()=>toast('저장하지 못했어요. 잠시 후 다시 해 주세요.'))}
   else write('meta/weights',S.wt);
 }
-function gainOf(m,d){const ks=Object.keys(m).filter(k=>k<d).sort();const p=ks[ks.length-1];if(!p||!m[d])return null;return{g:m[d]-m[p],days:dayDiff(d,p)}}
-const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
-function wtWeek(){
-  const m=weights(),tt=ymd(today());
-  const days=[...Array(7)].map((_,i)=>ymd(addD(today(),i-6)));
-  const rows=days.map(d=>({d,w:m[d]||0,gn:m[d]?gainOf(m,d):null}));
-  const mx=Math.max(10,...rows.map(r=>r.gn?Math.abs(r.gn.g/r.gn.days):0));
-  const ks=Object.keys(m).sort(),last=ks[ks.length-1];
-  // 7일 요약: 창 안 마지막 값과, 창 시작 전 마지막 값(없으면 창 안 첫 값) 비교
-  const inW=ks.filter(k=>k>=days[0]),before=ks.filter(k=>k<days[0]),st=before.length?before[before.length-1]:inW[0],en=inW[inW.length-1];
-  let sum='';
-  if(st&&en&&st!==en){const dd=dayDiff(en,st),tot=m[en]-m[st],avg=tot/dd,gkd=avg/(m[st]/1000);sum=`<div class="wsum"><div><span>최근 증량</span><b class="num">${sg(tot)}g</b><em class="num">${fmt(st)} → ${fmt(en)} (${dd}일)</em></div><div><span>하루 평균</span><b class="num">${sg(Math.round(avg))}g</b><em class="num">${gkd.toFixed(1)} g/kg/일</em></div></div>`}
-  const cols=rows.map(r=>{
-    const lbl=`${pd(r.d).getMonth()+1}/${pd(r.d).getDate()}`;
-    if(!r.w)return `<button type="button" class="wcol none" data-wday="${r.d}" aria-label="${fmt(r.d)} 몸무게 입력"><span class="wv">—</span><span class="wbar"></span><span class="wg"></span><small class="num${r.d===tt?' td':''}">${lbl}</small></button>`;
-    const g=r.gn,per=g?g.g/g.days:0,hgt=Math.round(Math.abs(per)/mx*100);
-    return `<button type="button" class="wcol" data-wday="${r.d}" aria-label="${fmt(r.d)} ${r.w}g${g?', '+sg(g.g)+'g':''}"><span class="wv num">${r.w}</span><span class="wbar">${g?`<i class="${per<0?'neg':''}" style="height:${hgt}%"></i>`:''}</span><span class="wg num ${g&&g.g<0?'neg':''}">${g?sg(g.g)+(g.days>1?`<small>/${g.days}일</small>`:''):'첫 기록'}</span><small class="num${r.d===tt?' td':''}">${lbl}</small></button>`;
-  }).join('');
-  return `<div class="whead"><h3>몸무게 (최근 7일)</h3><button type="button" class="btn ghost" id="wtAdd">+ 몸무게</button></div>${sum}<div class="wgrid">${cols}</div><p class="note" style="padding:6px 0 14px">막대는 전날보다 늘어난 양이에요. 날짜를 누르면 그날 몸무게를 넣거나 고칠 수 있어요.${last?` 마지막 기록 ${fmt(last)} ${m[last]}g.`:''}</p>`;
+function gainOf(m,d){const ks=Object.keys(m).filter(k=>k<d).sort();const p=ks[ks.length-1];if(!p||!m[d])return null;return{g:m[d]-m[p],days:dayDiff(d,p),from:m[p]}}
+const sg=n=>(n>0?'+':n<0?'−':'±')+wf(Math.abs(n));
+const gkd=(g,days,base)=>g/days/(base/1000);
+const gk=x=>(x<0?'−':'')+Math.abs(x).toFixed(1);
+const gaOn=d=>{const g=280-dayDiff(due(),d);return g<=280?`${Math.floor(g/7)}주 ${g%7}일`:`예정일+${g-280}일`};
+let wtFull=false,wtScroll=null;
+function last7(m){
+  const ks=Object.keys(m).sort(),en=ks[ks.length-1];if(!en)return null;
+  const target=ymd(addD(pd(en),-7));const before=ks.filter(k=>k<=target);
+  const st=before.length?before[before.length-1]:ks[0];if(st===en)return null;
+  return{st,en,dd:dayDiff(en,st),tot:m[en]-m[st]};
 }
-function wtTrend(){
-  const m=weights(),pts=Object.keys(m).sort().map(d=>({date:d,wt:m[d]}));if(pts.length<2||dayDiff(pts[pts.length-1].date,pts[0].date)<8)return '';
-  const W=Math.max(280,Math.min(($('#l-log')||{}).clientWidth||340,900)),H=150,P=28;
-  const ws=pts.map(p=>p.wt),lo=Math.min(...ws)-30,hi=Math.max(...ws)+30;
-  const t0=pd(pts[0].date),t1=pd(pts[pts.length-1].date),sp=Math.max(1,t1-t0);
-  const X=p=>P+(pd(p.date)-t0)/sp*(W-2*P),Y=w=>H-P-(w-lo)/(hi-lo)*(H-2*P);
-  const f=pts[0],l=pts[pts.length-1];
-  return `<details class="past" style="margin:0 0 14px"><summary>전체 기간 추세 <small class="num">${fmt(f.date)} ${f.wt}g → ${fmt(l.date)} ${l.wt}g</small></summary><svg class="wchart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="몸무게 ${f.wt}g에서 ${l.wt}g"><polyline points="${pts.map(p=>`${X(p).toFixed(1)},${Y(p.wt).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p.wt).toFixed(1)}" r="3" fill="var(--acc)"/>`).join('')}<text x="${P}" y="${H-6}" font-size="12" fill="var(--mut)">${fmt(f.date)}</text><text x="${W-P}" y="${H-6}" font-size="12" fill="var(--mut)" text-anchor="end">${fmt(l.date)}</text></svg></details>`;
+function wtWeek(){
+  const m=weights(),tt=ymd(today()),ks=Object.keys(m).sort();
+  const first=ks[0]<birth()?ks[0]:birth();
+  const n=Math.max(7,dayDiff(tt,first)+1);
+  const days=[...Array(n)].map((_,i)=>ymd(addD(today(),i-n+1)));
+  const gains=days.map(d=>m[d]?gainOf(m,d):null);
+  const mx=Math.max(10,...gains.map(g=>g?Math.abs(g.g/g.days):0));
+  const L=last7(m);let sum='';
+  if(L){const avg=L.tot/L.dd;sum=`<div class="wsum"><button type="button" class="wcard" data-wfull="1"><span>최근 7일 증량 ›</span><b class="num">${sg(L.tot)}g</b><em class="num">${fmt(L.st)} → ${fmt(L.en)} (${L.dd}일)</em></button><button type="button" class="wcard" data-wfull="1"><span>하루 평균 ›</span><b class="num">${sg(Math.round(avg))}g</b><em class="num">${gk(gkd(L.tot,L.dd,m[L.st]))} g/kg/일</em></button></div>`}
+  const cols=days.map((d,i)=>{
+    const lbl=`${pd(d).getMonth()+1}/${pd(d).getDate()}`,w=m[d],g=gains[i];
+    if(!w)return `<button type="button" class="wcol none" data-wday="${d}" aria-label="${fmt(d)} 몸무게 입력"><span class="wv">—</span><span class="wbar"></span><span class="wg"></span><small class="num${d===tt?' td':''}">${lbl}</small></button>`;
+    const per=g?g.g/g.days:0,hgt=Math.round(Math.abs(per)/mx*100);
+    return `<button type="button" class="wcol" data-wday="${d}" aria-label="${fmt(d)} ${wf(w)}g${g?', '+sg(g.g)+'g':''}"><span class="wv num">${wf(w)}</span><span class="wbar">${g?`<i class="${per<0?'neg':''}" style="height:${hgt}%"></i>`:''}</span><span class="wg num ${g&&g.g<0?'neg':''}">${d===birth()&&!g?'출생':g?sg(g.g)+(g.days>1?`<small>/${g.days}일</small>`:''):'첫 기록'}</span><small class="num${d===tt?' td':''}">${lbl}</small></button>`;
+  }).join('');
+  return `<div class="whead"><h3>몸무게</h3><button type="button" class="btn ghost" id="wtAdd">+ 몸무게</button></div>${sum}<div class="wrange num" id="wRange"></div><div class="wscroll" id="wScroll">${cols}</div><p class="note" style="padding:6px 0 14px">왼쪽으로 밀면 지난 날짜가 나와요. 막대는 전날보다 늘어난 양이고, 날짜를 누르면 그날 몸무게를 넣거나 고칠 수 있어요. 요약 칸을 누르면 전체 기록을 볼 수 있어요.</p>`;
+}
+function wRangeUpd(){
+  const sc=$('#wScroll');if(!sc)return;const cs=[...sc.children];if(!cs.length)return;
+  const L=sc.scrollLeft,R=L+sc.clientWidth;const vis=cs.filter(c=>c.offsetLeft+c.offsetWidth/2>=L&&c.offsetLeft+c.offsetWidth/2<=R);
+  if(vis.length){const a=vis[0].dataset.wday,b=vis[vis.length-1].dataset.wday;$('#wRange').textContent=`${fmt(a)} ~ ${fmt(b)}`}
+}
+function wScrollInit(){
+  const sc=$('#wScroll');if(!sc)return;
+  if(wtScroll===null||wtScroll.end)sc.scrollLeft=sc.scrollWidth;else sc.scrollLeft=wtScroll.left;
+  wRangeUpd();
+  sc.addEventListener('scroll',()=>{wtScroll={left:sc.scrollLeft,end:sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-4};wRangeUpd()},{passive:true});
+}
+function wtLine(m){
+  const pts=Object.keys(m).sort().map(d=>({d,w:m[d]}));if(pts.length<2)return '';
+  const W=Math.max(300,Math.min(($('#l-log')||{}).clientWidth||340,900)),H=230,PL=14,PR=14,PT=30,PB=34;
+  const ws=pts.map(p=>p.w),lo=Math.min(...ws,bw())-40,hi=Math.max(...ws,bw())+40;
+  const t0=pd(pts[0].d),t1=pd(pts[pts.length-1].d),sp=Math.max(1,t1-t0);
+  const X=p=>PL+(pd(p.d)-t0)/sp*(W-PL-PR),Y=w=>PT+(1-(w-lo)/(hi-lo))*(H-PT-PB);
+  // 라벨: 첫·마지막·최저·최고는 꼭, 나머지는 겹치지 않을 때만
+  const must=new Set([0,pts.length-1,ws.indexOf(Math.min(...ws)),ws.indexOf(Math.max(...ws))]);
+  const lab=[];let lastX=-1e9;
+  pts.forEach((p,i)=>{const x=X(p);if(must.has(i)||x-lastX>=46){lab.push(i);lastX=x}});
+  const yb=Y(bw());
+  const anchor=x=>x<40?'start':x>W-40?'end':'middle';
+  const dl=[0,Math.floor((pts.length-1)/2),pts.length-1].filter((v,i,a)=>a.indexOf(v)===i);
+  return `<svg class="wchart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="몸무게 ${wf(pts[0].w)}g에서 ${wf(pts[pts.length-1].w)}g">
+  <line x1="${PL}" x2="${W-PR}" y1="${yb.toFixed(1)}" y2="${yb.toFixed(1)}" stroke="var(--mut)" stroke-dasharray="4 4" stroke-width="1"/>
+  <text x="${W-PR}" y="${(yb+14).toFixed(1)}" font-size="11" fill="var(--mut)" text-anchor="end">출생 체중 ${wf(bw())}g</text>
+  <polyline points="${pts.map(p=>`${X(p).toFixed(1)},${Y(p.w).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
+  ${pts.map(p=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="3.5" fill="var(--acc)"/>`).join('')}
+  ${lab.map(i=>{const p=pts[i],x=X(p);return `<text x="${x.toFixed(1)}" y="${(Y(p.w)-9).toFixed(1)}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="${anchor(x)}">${wf(p.w)}</text>`}).join('')}
+  ${dl.map(i=>{const x=X(pts[i]);return `<text x="${x.toFixed(1)}" y="${H-10}" font-size="12" fill="var(--mut)" text-anchor="${anchor(x)}">${fmt(pts[i].d)}</text>`}).join('')}
+  </svg>`;
+}
+function renderWtFull(){
+  const m=weights(),ks=Object.keys(m).sort(),en=ks[ks.length-1],B=bw(),b0=birth();
+  const tot=m[en]-B,dd=Math.max(1,dayDiff(en,b0));
+  // 출생 체중 회복일: 출생 체중 아래로 내려갔다가 다시 출생 체중 이상이 된 첫날
+  let dipped=false,back='';for(const k of ks){if(k<=b0)continue;if(m[k]<B)dipped=true;else if(dipped){back=k;break}}
+  const minK=ks.filter(k=>k>b0).sort((a,b)=>m[a]-m[b])[0];
+  let h=`<div class="head" style="margin-bottom:10px"><button type="button" class="btn ghost" id="wBack">‹ 기록으로</button><button type="button" class="btn ghost" id="bwEdit">출생 체중 ${wf(B)}g 바꾸기</button></div>
+  <h3>전체 몸무게 기록</h3>
+  <div class="wsum3"><div><span>출생 → 지금</span><b class="num">${wf(B)} → ${wf(m[en])}g</b><em class="num">${fmt(b0)} → ${fmt(en)}</em></div><div><span>총 증량</span><b class="num">${sg(tot)}g</b><em class="num">출생 후 ${dd}일</em></div><div><span>출생 후 하루 평균</span><b class="num">${sg(Math.round(tot/dd))}g</b><em class="num">${gk(gkd(tot,dd,B))} g/kg/일</em></div><div><span>출생 체중 회복</span><b class="num" style="font-size:22px">${back?fmt(back):dipped?'아직이에요':'계속 늘었어요'}</b><em class="num">${back?`생후 ${dayDiff(back,b0)+1}일`:minK&&m[minK]<B?`가장 낮았던 날 ${fmt(minK)} ${wf(m[minK])}g`:''}</em></div></div>
+  <h3 style="margin-top:18px">전체 기간 추세</h3>${wtLine(m)}`;
+  // 주별 요약 (생후 1일 = 생일)
+  const lastDay=dayDiff(en,b0)+1,weeks=[];
+  for(let k=1;(k-1)*7+1<=lastDay;k++){
+    const s1=bDate((k-1)*7),e1=bDate(k*7-1);
+    const inW=ks.filter(d=>d>=s1&&d<=e1&&d>b0);if(!inW.length)continue;
+    const prev=ks.filter(d=>d<s1);const st=k===1?b0:(prev.length?prev[prev.length-1]:b0);
+    const e2=inW[inW.length-1],g=m[e2]-m[st],n2=Math.max(1,dayDiff(e2,st));
+    weeks.push(`<tr><td><b>생후 ${k}주</b><small class="num">${fmt(s1)}~${fmt(e1)}</small><small class="num">${wf(m[st])} → ${wf(m[e2])}g</small></td><td class="num ${g<0?'neg':'pos'}">${sg(g)}g</td><td class="num">${sg(Math.round(g/n2))}g</td><td class="num">${gk(gkd(g,n2,m[st]))}</td></tr>`);
+  }
+  h+=`<h3 style="margin-top:18px">주별 요약</h3><table class="wtab"><thead><tr><th>주차</th><th>증량</th><th>하루<br>평균</th><th>g/kg/일</th></tr></thead><tbody>${weeks.join('')}</tbody></table>`;
+  // 날짜별 표
+  const rows=ks.slice().reverse().map(d=>{const g=gainOf(m,d);return `<tr data-wrow="${d}"><td><b>${fmt(d)}${d===b0?' 출생':''}</b><small class="num">생후 ${dayDiff(d,b0)+1}일 · 교정 ${gaOn(d)}</small></td><td class="num"><b>${wf(m[d])}g</b></td><td class="num ${g&&g.g<0?'neg':'pos'}">${g?sg(g.g)+'g'+(g.days>1?`<small>${g.days}일간</small>`:''):'—'}</td><td class="num">${g?gk(gkd(g.g,g.days,g.from)):'—'}</td></tr>`}).join('');
+  h+=`<h3 style="margin-top:18px">날짜별 기록</h3><p class="note" style="padding:0 0 8px">줄을 누르면 그날 몸무게를 고칠 수 있어요.</p><table class="wtab"><thead><tr><th>날짜</th><th>몸무게</th><th>증량</th><th>g/kg/일</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('#l-log').innerHTML=h;
 }
 function openWt(date){
   const m=weights(),d=date||ymd(today());ed={wtE:1};
   $('#shF').innerHTML=`<h3 id="shT">몸무게 기록</h3>
   <label class="fld"><span>날짜</span><input type="date" id="wD" value="${d}"></label>
-  <label class="fld"><span>몸무게(g)</span><input id="wG" inputmode="numeric" value="${m[d]||''}" placeholder="예: 1550"></label>
+  <label class="fld"><span>몸무게(g)</span><input id="wG" inputmode="numeric" value="${m[d]||''}" placeholder="예: 1550 (쉼표 없이)"></label>
   <p class="note" id="wHint" style="padding:0"></p>
   <div class="acts">${m[d]?'<button type="button" class="btn ghost" id="wDel">이 날 기록 지우기</button>':'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eX">취소</button><button class="btn pri">저장</button></span></div>`;
   $('#ov').hidden=false;$('#wG').focus();
 }
+function openBw(){ed={bwE:1};
+  $('#shF').innerHTML=`<h3 id="shT">출생 체중</h3><label class="fld"><span>출생 체중(g)</span><input id="bG" inputmode="numeric" value="${bw()}"></label><div class="acts"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eX">취소</button><button class="btn pri">저장</button></span></div>`;
+  $('#ov').hidden=false;$('#bG').focus()}
+function saveBw(){const g=num($('#bG').value);if(!g||g<300||g>6000)return toast('출생 체중을 g 단위로 넣어 주세요.');S.set={...S.set,bw:g};write('meta/settings',{...S.set});closeSheet();render();toast('출생 체중을 저장했어요.')}
 function saveWt(){
   const d=$('#wD').value,g=num($('#wG').value);if(!okDate(d))return toast('날짜를 확인해 주세요.');if(!g||g<300||g>10000)return toast('몸무게를 g 단위로 넣어 주세요. 예: 1550');
   putWt(d,g);closeSheet();render();toast('몸무게를 기록했어요.');
 }
 function renderVisit(){
-  const vs=visits();let h=wtWeek()+wtTrend();
+  if(wtFull)return renderWtFull();
+  const vs=visits();let h=wtWeek();
   const show=vs.slice(0,visitN);
-  h+=show.length?`<ul class="vlist">${show.map(v=>{v.ph.forEach(loadPhoto);const n=dayDiff(v.date,birth())+1;return `<li class="vcard"><button type="button" class="vhead" data-visit="${esc(v.id)}"><b>${fmt(v.date)}${/^\d\d:\d\d$/.test(v.time||'')?' '+esc(v.time):''}</b><span class="num">생후 ${n}일</span>${v.wt?(()=>{const g=gainOf(weights(),v.date);return `<span class="pr p2 num">${v.wt}g${g?' ('+sg(g.g)+')':''}</span>`})():''}</button>${v.who?`<div class="mt" style="margin:4px 0"><span>${esc(v.who)}</span></div>`:''}${v.memo?`<p class="vmemo">${esc(v.memo)}</p>`:''}${v.ph.length?`<div class="vph">${v.ph.map(p=>`<button type="button" class="vthumb" data-lb="${esc(p)}"><img data-pid="${esc(p)}" alt="면회 사진" src="${PHC[p]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"></button>`).join('')}</div>`:''}</li>`}).join('')}</ul>`:'<p class="empty">아직 면회 기록이 없어요. + 면회 기록으로 첫 만남을 남겨 보세요.</p>';
+  h+=show.length?`<ul class="vlist">${show.map(v=>{v.ph.forEach(loadPhoto);const n=dayDiff(v.date,birth())+1;return `<li class="vcard"><button type="button" class="vhead" data-visit="${esc(v.id)}"><b>${fmt(v.date)}${/^\d\d:\d\d$/.test(v.time||'')?' '+esc(v.time):''}</b><span class="num">생후 ${n}일</span>${v.wt?(()=>{const g=gainOf(weights(),v.date);return `<span class="pr p2 num">${wf(v.wt)}g${g?' ('+sg(g.g)+')':''}</span>`})():''}</button>${v.who?`<div class="mt" style="margin:4px 0"><span>${esc(v.who)}</span></div>`:''}${v.memo?`<p class="vmemo">${esc(v.memo)}</p>`:''}${v.ph.length?`<div class="vph">${v.ph.map(p=>`<button type="button" class="vthumb" data-lb="${esc(p)}"><img data-pid="${esc(p)}" alt="면회 사진" src="${PHC[p]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"></button>`).join('')}</div>`:''}</li>`}).join('')}</ul>`:'<p class="empty">아직 면회 기록이 없어요. + 면회 기록으로 첫 만남을 남겨 보세요.</p>';
   if(vs.length>visitN)h+=`<button type="button" class="btn ghost restore" id="moreVisit">이전 면회 더 보기</button>`;
   $('#l-log').innerHTML=h;
 }
@@ -783,7 +867,7 @@ function renderLog(){
   const c=F.log.c;
   $('#ct-log').innerHTML=[['feed','유축·수유'],['visit','면회']].map(([k,l])=>`<button type="button" class="ctab${c===k?' on':''}" data-lc="${k}" aria-pressed="${c===k}">${l}<small class="num">${k==='feed'?feeds().length+'건':visits().length+'번'}</small></button>`).join('');
   $('#logAdd').textContent=c==='feed'?'+ 유축 기록':'+ 면회 기록';
-  if(c==='feed')renderFeed();else renderVisit();
+  if(c==='feed')renderFeed();else{renderVisit();if(!wtFull)wScrollInit()}
 }
 
 /* 메모 */
@@ -939,7 +1023,7 @@ function openSheet(id,tab){
 function closeSheet(){$('#ov').hidden=true;ed=null}
 const num=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#shF').addEventListener('submit',ev=>{
-  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.wtE)return saveWt();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
+  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.wtE)return saveWt();if(ed.bwE)return saveBw();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
   const nm=$('#eN'),name=nm.value.trim();if(!name)return nm.focus();
   const fields={name,cat:$('#eC')?$('#eC').value:'',qty:$('#eQ')?$('#eQ').value.trim():'',p:$('#eP')?+$('#eP').value:0,desc:$('#eS').value.trim()};
   const builtin=id&&!S.cu[id];
@@ -977,6 +1061,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 
 /* 클릭 */
 document.addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-wrow]');if(tr)return openWt(tr.dataset.wrow);
   const b=e.target.closest('button');if(!b||b.closest('#ov'))return;
   if(b.dataset.ck){const id=b.dataset.ck,s=S.st[id]||{};setSt(id,s.done?{done:false,by:'',at:0}:{done:true,by:me||'',at:Date.now()});return}
   if(b.dataset.ed)return openSheet(b.dataset.ed,b.dataset.tab);
@@ -986,11 +1071,14 @@ document.addEventListener('click',e=>{
     try{navigator.clipboard.writeText(t).then(()=>toast('백업을 복사했어요. 메모 앱 등에 붙여 두세요.'),show)}catch(e){show()}return}
   if(b.id==='bkOpen'){$('#bkBox').hidden=!$('#bkBox').hidden;$('#bkTxt').value='';return}
   if(b.id==='bkGo'){const t=$('#bkTxt').value.trim();if(t){$('#bkBox').hidden=true;importBackup(t)}return}
-  if(b.dataset.lc){F.log.c=b.dataset.lc;return render()}
+  if(b.dataset.lc){F.log.c=b.dataset.lc;wtFull=false;return render()}
   if(b.id==='logAdd')return F.log.c==='feed'?openFeed(null):openVisit(null);
   if(b.dataset.feed)return openFeed(b.dataset.feed);
   if(b.dataset.wday)return openWt(b.dataset.wday);
   if(b.id==='wtAdd')return openWt(null);
+  if(b.dataset.wfull){wtFull=true;render();window.scrollTo(0,0);return}
+  if(b.id==='wBack'){wtFull=false;return render()}
+  if(b.id==='bwEdit')return openBw();
   if(b.dataset.visit)return openVisit(b.dataset.visit);
   if(b.dataset.lb){const u=PHC[b.dataset.lb];if(u){$('#lbImg').src=u;$('#lbx').hidden=false}return}
   if(b.id==='moreFeed'){feedDays+=14;return render()}
