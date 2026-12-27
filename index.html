@@ -952,8 +952,21 @@ function renderHome(){
 
 /* 달력 */
 function evRow(id,e,showDate){
-  return `<li class="it"><span class="ck" aria-hidden="true" style="display:flex;align-items:center;justify-content:center"><i style="width:12px;height:12px;border-radius:50%;background:var(--sup);display:block"></i></span><div class="body" style="cursor:default"><span class="nm">${esc(e.title)}</span><span class="mt">${showDate?`<span class="num">${fmt(e.date)}</span>`:''}${/^\d\d:\d\d$/.test(e.time||'')?`<span class="num">${esc(e.time)}</span>`:''}</span></div><button type="button" class="x" data-delev="${esc(id)}" aria-label="${esc(e.title)} 삭제">삭제</button></li>`;
+  const dn=!!e.done;
+  return `<li class="it${dn?' done':''}"><button type="button" class="ck" data-evck="${esc(id)}" aria-pressed="${dn}" aria-label="${esc(e.title)} 완료"></button><button type="button" class="body" data-edev="${esc(id)}"><span class="nm">${esc(e.title)}</span>${e.memo?`<span class="ds" style="white-space:pre-wrap">${esc(e.memo)}</span>`:''}<span class="mt">${showDate?`<span class="num">${fmt(e.date)}</span>`:''}${/^\d\d:\d\d$/.test(e.time||'')?`<span class="num">${esc(e.time)}</span>`:''}</span></button><span class="ra"><button type="button" class="x" data-edev="${esc(id)}">수정</button><button type="button" class="x" data-delev="${esc(id)}" aria-label="${esc(e.title)} 삭제">삭제</button></span></li>`;
 }
+function setEv(id,v){S.ev={...S.ev,[id]:v};write('events/'+id,v);render()}
+function openEv(id){
+  const e=S.ev[id];if(!e)return;ed={evE:1,id};
+  $('#shF').innerHTML=`<h3 id="shT">일정 수정</h3>
+  <label class="fld"><span>제목</span><input id="xT" maxlength="60" required value="${esc(e.title)}"></label>
+  <div class="frow"><label class="fld"><span>날짜</span><input type="date" id="xD" value="${okDate(e.date)?e.date:''}"></label><label class="fld"><span>시간(선택)</span><input type="time" id="xH" value="${/^\d\d:\d\d$/.test(e.time||'')?e.time:''}"></label></div>
+  <label class="fld"><span>메모(선택)</span><textarea id="xM" rows="2" maxlength="300">${esc(e.memo||'')}</textarea></label>
+  <div class="acts"><button type="button" class="btn ghost" id="xDel">삭제</button><span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eX">취소</button><button class="btn pri">저장</button></span></div>`;
+  $('#ov').hidden=false;$('#xT').focus();
+}
+
+function delEv(id){const e=S.ev[id];if(!e)return;const keep={...e},v={...S.ev};delete v[id];S.ev=v;write('events/'+id,null);render();undo=()=>setEv(id,keep);toast('일정을 지웠어요.',1)}
 function marks(){
   const m={};const add=(d,k,v)=>{(m[d]=m[d]||{t:[],e:[]})[k].push(v)};
   visible('todo').forEach(i=>{if(i.date)add(i.date,'t',i)});
@@ -1023,7 +1036,7 @@ function openSheet(id,tab){
 function closeSheet(){$('#ov').hidden=true;ed=null}
 const num=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#shF').addEventListener('submit',ev=>{
-  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.wtE)return saveWt();if(ed.bwE)return saveBw();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
+  ev.preventDefault();if(!ed)return;if(ed.note)return saveNote();if(ed.feed)return saveFeed();if(ed.wtE)return saveWt();if(ed.evE){const id=ed.id;const t=$('#xT').value.trim(),d=$('#xD').value;if(!t)return $('#xT').focus();if(!okDate(d))return toast('날짜를 확인해 주세요.');const v={...S.ev[id],title:t,date:d,time:$('#xH').value||'',memo:$('#xM').value.trim()};closeSheet();setEv(id,v);return toast('일정을 고쳤어요.')}if(ed.bwE)return saveBw();if(ed.visit)return saveVisit();const{tab}=ed;let id=ed.id;
   const nm=$('#eN'),name=nm.value.trim();if(!name)return nm.focus();
   const fields={name,cat:$('#eC')?$('#eC').value:'',qty:$('#eQ')?$('#eQ').value.trim():'',p:$('#eP')?+$('#eP').value:0,desc:$('#eS').value.trim()};
   const builtin=id&&!S.cu[id];
@@ -1043,6 +1056,7 @@ $('#ov').addEventListener('click',e=>{
   const sb=e.target.closest('.seg2 button');
   if(sb){const k=sb.parentElement.dataset.seg;ed[k]=sb.dataset.v;sb.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sb));if(ed.feed)feedKind();return}
   if(e.target.id==='wDel'&&ed&&ed.wtE){const d=$('#wD').value;closeSheet();if(okDate(d)){const before=weights()[d];putWt(d,null);render();undo=()=>{putWt(d,before);render()};toast('몸무게 기록을 지웠어요.',1)}return}
+  if(e.target.id==='xDel'&&ed&&ed.evE){const id=ed.id;closeSheet();delEv(id);return}
   const qb=e.target.closest('[data-ml]');if(qb){const m=$('#fM');m.value=Math.max(0,num(m.value)+ +qb.dataset.ml);return}
   const rb=e.target.closest('[data-rmph]');if(rb){vPh.splice(+rb.dataset.rmph,1);paintVPh();return}
   if(e.target.id==='vDel'&&ed&&ed.visit){if(!ed.armed){ed.armed=1;e.target.textContent='한 번 더 누르면 삭제';return}const id=ed.id,v=S.vi[id];closeSheet();if(v){(Array.isArray(v.ph)?v.ph:[]).forEach(p=>write('photos/'+p,null));const vv={...S.vi};delete vv[id];S.vi=vv;write('visits/'+id,null);render();toast('면회 기록을 지웠어요.')}return}
@@ -1092,7 +1106,9 @@ document.addEventListener('click',e=>{
   if(b.dataset.fl){const f=F[b.dataset.t];f.left=f.left?0:1;return render()}
   if(b.dataset.restore){items(b.dataset.restore).filter(i=>i.s.hidden).forEach(i=>setSt(i.id,{hidden:false}));return}
   if(b.dataset.day){calSel=b.dataset.day;const d=pd(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);return render()}
-  if(b.dataset.delev){const id=b.dataset.delev;delete S.ev[id];write('events/'+id,null);render();return}
+  if(b.dataset.delev)return delEv(b.dataset.delev);
+  if(b.dataset.edev)return openEv(b.dataset.edev);
+  if(b.dataset.evck){const id=b.dataset.evck,e=S.ev[id];if(e)setEv(id,{...e,done:!e.done,by:me||''});return}
   if(b.id==='calP'||b.id==='calN'){calM=new Date(calM.getFullYear(),calM.getMonth()+(b.id==='calN'?1:-1),1);return render()}
 });
 $('#evf').addEventListener('submit',e=>{
