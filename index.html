@@ -254,10 +254,10 @@ h3{font-size:22px;margin:0 0 10px}
 .fsum b{font-family:Jua,sans-serif;font-weight:400;font-size:38px;line-height:1.1;color:var(--acc)}
 .fsum b small{font-size:18px;margin-left:2px}
 .fsum em{font-style:normal;font-size:14px;color:var(--mut)}
-.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:150px;align-items:end;margin-bottom:8px}
-.bar7{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
-.bar7 i{display:block;width:70%;min-height:2px;background:var(--acc);border-radius:6px 6px 2px 2px}
-.bar7 span{font-size:12px;color:var(--ink)}.bar7 small{font-size:12px;color:var(--mut)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin-bottom:8px}
+.bar7{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:150px}
+.bar7 i{display:block;flex:none;width:70%;background:var(--acc);border-radius:6px 6px 2px 2px}
+.bar7 span.num{font-size:12px;color:var(--ink)}.bar7 small{font-size:12px;color:var(--mut)}
 .ftime{flex:none;width:52px;padding-top:14px;font-size:15px;color:var(--mut)}
 .fk{font-size:13px;border-radius:6px;padding:1px 7px;background:var(--card);color:var(--mut);vertical-align:2px}
 .fk.k-pump{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
@@ -669,7 +669,7 @@ function renderFeed(){
   const lastP=all.find(f=>f.k==='pump');
   const days=[...Array(7)].map((_,i)=>ymd(addD(today(),i-6))),tot=days.map(d=>all.filter(f=>f.k==='pump'&&f.t.slice(0,10)===d).reduce((a,f)=>a+f.ml,0)),mx=Math.max(1,...tot);
   let h=`<div class="fsum"><div><span>오늘 유축</span><b class="num">${pTot}<small>ml</small></b><em class="num">${pumps.length}회</em></div><div><span>마지막 유축</span><b class="num" style="font-size:24px">${lastP?ago(lastP.t):'—'}</b><em class="num">${lastP?fmt(lastP.t.slice(0,10))+' '+lastP.t.slice(11):''}</em></div>${fTot?`<div><span>오늘 수유</span><b class="num">${fTot}<small>ml</small></b></div>`:''}</div>
-  <h3 style="margin-top:20px">최근 7일 유축량</h3><div class="bars">${days.map((d,i)=>`<div class="bar7"><span class="num">${tot[i]||''}</span><i style="height:${Math.round(tot[i]/mx*100)}%"></i><small class="num">${pd(d).getMonth()+1}/${pd(d).getDate()}</small></div>`).join('')}</div>`;
+  <h3 style="margin-top:20px">최근 7일 유축량</h3><div class="bars">${days.map((d,i)=>{const hp=tot[i]?Math.max(3,Math.round(tot[i]/mx*110)):0;return `<div class="bar7"><span class="num b7v">${tot[i]||''}</span><i style="height:${hp}px"></i><small class="num">${pd(d).getMonth()+1}/${pd(d).getDate()}</small></div>`}).join('')}</div>`;
   const from=ymd(addD(today(),-(feedDays-1)));const shown=all.filter(f=>f.t.slice(0,10)>=from);
   const byDay={};shown.forEach(f=>{(byDay[f.t.slice(0,10)]=byDay[f.t.slice(0,10)]||[]).push(f)});
   const ks=Object.keys(byDay).sort().reverse();
