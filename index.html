@@ -1143,24 +1143,28 @@ renderWords();loadLocal();show();
   me=ls.get(NAMEKEY);
   const extra=$('#extra');
   const shareUrl=()=>location.origin+location.pathname+'?r='+room;
+  const roomFrom=t=>{t=String(t||'').trim();const m=t.match(/[?&]r=([A-Za-z0-9_-]{16,64})/);if(m)return m[1];return okRoom(t)?t:''};
+  const joinBox=(btnLabel)=>`<label class="fld" style="margin:0 0 8px"><span>공유 링크 붙여 넣기 (폰 앱 → 홈 → 함께 쓰기 → 공유 링크 복사)</span><input id="joinUrl" placeholder="https://hola-hii.github.io/daejang/?r=..." autocomplete="off"></label><button type="button" class="btn pri" id="joinGo">${btnLabel}</button>`;
   function newRoom(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(24);crypto.getRandomValues(b);return Array.from(b,x=>a[x%a.length]).join('')}
   function panel(){
     extra.innerHTML=`<h3 style="margin-top:22px">함께 쓰기</h3><div class="money">
       <label class="fld" style="margin-top:0"><span>이 폰 사용자 이름 (체크한 사람 표시에 써요)</span><input id="myName" maxlength="12" placeholder="예: 엄마, 아빠" value="${esc(me)}"></label>
-      ${okRoom(room)?`<p class="note" style="padding:4px 0 8px">아래 링크를 남편에게 보내 주세요. 이 링크를 아는 사람은 누구나 보고 고칠 수 있으니 두 분만 갖고 계세요.</p><button type="button" class="btn" id="cpLink">공유 링크 복사</button>`:''}
+      ${okRoom(room)?`<p class="note" style="padding:4px 0 8px">아래 링크를 남편에게 보내 주세요. 이 링크를 아는 사람은 누구나 보고 고칠 수 있으니 두 분만 갖고 계세요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="cpLink">공유 링크 복사</button><button type="button" class="btn ghost" id="swOpen">다른 공유 링크로 열기</button></div><div id="swBox" hidden style="margin-top:12px">${joinBox('이 링크로 바꾸기')}</div>`:''}
     </div>`;
   }
   document.addEventListener('change',e=>{if(e.target.id==='myName'){me=e.target.value.trim();ls.set(NAMEKEY,me);render()}});
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.id==='cpLink'){const u=shareUrl();try{navigator.clipboard.writeText(u).then(()=>toast('링크를 복사했어요. 카톡으로 남편에게 보내 주세요.'),()=>toast(u))}catch(err){toast(u)}}
-    if(b.id==='mkRoom'){location.href=location.pathname+'?r='+newRoom()}
+    if(b.id==='mkRoom'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='정말 새로 만들까요? 한 번 더 누르면 만들어요';b.classList.remove('ghost');return}location.href=location.pathname+'?r='+newRoom()}
+    if(b.id==='swOpen'){const x=$('#swBox');x.hidden=!x.hidden;if(!x.hidden)$('#joinUrl').focus()}
+    if(b.id==='joinGo'){const r=roomFrom($('#joinUrl').value);if(!r)return toast('링크를 다시 확인해 주세요. ?r= 가 붙은 공유 링크여야 해요.');ls.set(ROOMKEY,r);location.href=location.pathname+'?r='+r+location.hash}
   });
   if(!cfg||!cfg.projectId||String(cfg.apiKey||'').includes('여기')){setNote('설정이 아직 안 됐어요: config.js에 Firebase 정보를 넣어 주세요. 지금은 이 기기에만 저장돼요.');panel();return}
   if(!okRoom(room)){
     setNote('');
-    extra.innerHTML=`<h3 style="margin-top:22px">시작하기</h3><div class="money"><p style="margin:0 0 10px">처음이라면 공유 공간을 만들어 주세요. 남편은 엄마에게 받은 링크로 열면 돼요.</p><button type="button" class="btn pri" id="mkRoom">새 공유 공간 만들기</button></div>`;
-    $('#note').innerHTML='먼저 홈 화면 아래쪽 <b>시작하기</b>에서 공유 공간을 만들어 주세요.';
+    extra.innerHTML=`<h3 style="margin-top:22px">우리 기록 열기</h3><div class="money"><p style="margin:0 0 10px">이미 폰에서 쓰고 있다면 공유 링크를 붙여 넣어 주세요. 같은 기록이 열려요.</p>${joinBox('우리 기록 열기')}<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><p class="note" style="padding:0 0 8px">처음 시작할 때만 새 공간을 만들어요. 이미 쓰고 있는 링크가 있다면 누르지 마세요.</p><button type="button" class="btn ghost" id="mkRoom">새 공유 공간 만들기</button></div>`;
+    $('#note').innerHTML='아직 우리 기록에 연결되지 않았어요. 홈 화면 맨 아래 <b>우리 기록 열기</b>에 공유 링크를 붙여 넣어 주세요.';
     return;
   }
   ls.set(ROOMKEY,room);
